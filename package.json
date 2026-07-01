@@ -10,7 +10,7 @@
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",
     "dev": "npm run dev:server & npm run dev:client",
-    "build": "npm install --prefix client && npm run build --prefix client && npm install --prefix server --omit=dev && rm -rf server/public && cp -r client/dist server/public",
+    "build": "npm install --prefix client --include=dev && npm run build --prefix client && npm install --prefix server --omit=dev && rm -rf server/public && cp -r client/dist server/public",
     "start": "npm run start --prefix server"
   }
 }
