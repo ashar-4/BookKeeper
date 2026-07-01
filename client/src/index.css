@@ -47,6 +47,60 @@ header h1 {
   margin: 0;
 }
 
+.tabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.tab {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 10px 2px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 0.9rem;
+  border-bottom: 2px solid transparent;
+}
+
+.tab:hover {
+  background: none;
+  color: var(--text);
+}
+
+.tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.period-toggle {
+  display: flex;
+  gap: 3px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.period-btn {
+  background: none;
+  color: var(--text-secondary);
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+}
+
+.period-btn:hover {
+  background: none;
+  color: var(--text);
+}
+
+.period-btn.active {
+  background: var(--accent);
+  color: white;
+}
+
 .login-screen {
   min-height: 100vh;
   display: flex;

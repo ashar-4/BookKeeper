@@ -6,17 +6,29 @@ import { ExpenseList } from './components/ExpenseList';
 import { CategoryPieChart } from './components/CategoryPieChart';
 import { MonthlyTrendChart } from './components/MonthlyTrendChart';
 import { Login } from './components/Login';
+import { Filters, type PeriodType } from './components/Filters';
+import { formatPeriodLabel } from './lib/format';
+
+type Tab = 'add' | 'charts' | 'expenses';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'add', label: 'Add Expense' },
+  { id: 'charts', label: 'Charts' },
+  { id: 'expenses', label: 'All Expenses' },
+];
 
 export default function App() {
   const [authRequired, setAuthRequired] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
+  const [activeTab, setActiveTab] = useState<Tab>('add');
   const [categories, setCategories] = useState<Category[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
-  const [monthFilter, setMonthFilter] = useState<string>('');
+  const [periodType, setPeriodType] = useState<PeriodType>('all');
+  const [periodValue, setPeriodValue] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,34 +56,43 @@ export default function App() {
     })();
   }, []);
 
-  const filteredExpenses = useMemo(
+  const availableYears = useMemo(() => {
+    const years = new Set(expenses.map((e) => Number(e.date.slice(0, 4))));
+    years.add(new Date().getFullYear());
+    return [...years].sort((a, b) => b - a);
+  }, [expenses]);
+
+  const periodFilteredExpenses = useMemo(
     () =>
-      expenses.filter(
-        (e) =>
-          (!categoryFilter || e.category_id === categoryFilter) &&
-          (!monthFilter || e.date.startsWith(monthFilter))
-      ),
-    [expenses, categoryFilter, monthFilter]
+      expenses.filter((e) => {
+        if (periodType === 'all' || !periodValue) return true;
+        if (periodType === 'day') return e.date === periodValue;
+        return e.date.startsWith(periodValue);
+      }),
+    [expenses, periodType, periodValue]
   );
 
-  const monthScopedExpenses = useMemo(
-    () => expenses.filter((e) => !monthFilter || e.date.startsWith(monthFilter)),
-    [expenses, monthFilter]
+  const fullyFilteredExpenses = useMemo(
+    () => periodFilteredExpenses.filter((e) => !categoryFilter || e.category_id === categoryFilter),
+    [periodFilteredExpenses, categoryFilter]
   );
 
-  const categoryScopedExpenses = useMemo(
-    () => expenses.filter((e) => !categoryFilter || e.category_id === categoryFilter),
-    [expenses, categoryFilter]
-  );
+  const periodLabel = formatPeriodLabel(periodType, periodValue);
 
   const handleSubmit = async (input: ExpenseInput) => {
     if (editingExpense) {
       await api.updateExpense(editingExpense.id, input);
       setEditingExpense(null);
+      setActiveTab('expenses');
     } else {
       await api.createExpense(input);
     }
     await loadExpenses();
+  };
+
+  const handleEditClick = (expense: Expense) => {
+    setEditingExpense(expense);
+    setActiveTab('add');
   };
 
   const handleDelete = async (id: number) => {
@@ -112,69 +133,73 @@ export default function App() {
 
       {error && <div className="error banner">{error}</div>}
 
+      <nav className="tabs">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={activeTab === tab.id ? 'tab active' : 'tab'}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+
       <main>
-        <ExpenseForm
-          categories={categories}
-          editingExpense={editingExpense}
-          onSubmit={handleSubmit}
-          onCancelEdit={() => setEditingExpense(null)}
-        />
-
-        <section className="filters">
-          <label>
-            Category
-            <select
-              value={categoryFilter ?? ''}
-              onChange={(e) => setCategoryFilter(e.target.value ? Number(e.target.value) : null)}
-            >
-              <option value="">All</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Month
-            <input
-              type="month"
-              value={monthFilter}
-              onChange={(e) => setMonthFilter(e.target.value)}
-            />
-          </label>
-          {(categoryFilter || monthFilter) && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setCategoryFilter(null);
-                setMonthFilter('');
-              }}
-            >
-              Clear filters
-            </button>
-          )}
-        </section>
-
-        {!loading && (
-          <section className="charts">
-            <div className="chart-card">
-              <h2>Spending by Category{monthFilter ? ` (${monthFilter})` : ''}</h2>
-              <CategoryPieChart expenses={monthScopedExpenses} />
-            </div>
-            <div className="chart-card">
-              <h2>Monthly Trend{categoryFilter ? ` — ${categories.find((c) => c.id === categoryFilter)?.name}` : ''}</h2>
-              <MonthlyTrendChart expenses={categoryScopedExpenses} />
-            </div>
-          </section>
+        {activeTab === 'add' && (
+          <ExpenseForm
+            categories={categories}
+            editingExpense={editingExpense}
+            onSubmit={handleSubmit}
+            onCancelEdit={() => {
+              setEditingExpense(null);
+              setActiveTab('expenses');
+            }}
+          />
         )}
 
-        {loading ? (
-          <p>Loading...</p>
-        ) : (
-          <ExpenseList expenses={filteredExpenses} onEdit={setEditingExpense} onDelete={handleDelete} />
+        {activeTab !== 'add' && (
+          <Filters
+            categories={categories}
+            categoryFilter={categoryFilter}
+            onCategoryFilterChange={setCategoryFilter}
+            periodType={periodType}
+            periodValue={periodValue}
+            onPeriodChange={(type, value) => {
+              setPeriodType(type);
+              setPeriodValue(value);
+            }}
+            availableYears={availableYears}
+          />
         )}
+
+        {activeTab === 'charts' &&
+          (loading ? (
+            <p>Loading...</p>
+          ) : (
+            <section className="charts">
+              <div className="chart-card">
+                <h2>Spending by Category{periodLabel}</h2>
+                <CategoryPieChart expenses={periodFilteredExpenses} />
+              </div>
+              <div className="chart-card">
+                <h2>
+                  Monthly Trend
+                  {categoryFilter ? ` — ${categories.find((c) => c.id === categoryFilter)?.name}` : ''}
+                  {periodLabel}
+                </h2>
+                <MonthlyTrendChart expenses={fullyFilteredExpenses} />
+              </div>
+            </section>
+          ))}
+
+        {activeTab === 'expenses' &&
+          (loading ? (
+            <p>Loading...</p>
+          ) : (
+            <ExpenseList expenses={fullyFilteredExpenses} onEdit={handleEditClick} onDelete={handleDelete} />
+          ))}
       </main>
     </div>
   );
