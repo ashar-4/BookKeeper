@@ -20,47 +20,49 @@ export function ExpenseList({ expenses, onEdit, onDelete }: Props) {
         <span>{expenses.length} expense{expenses.length !== 1 ? 's' : ''}</span>
         <span className="total">Total: {formatCurrency(total)}</span>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Description</th>
-            <th>Category</th>
-            <th className="amount-col">Amount</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {expenses.map((expense) => (
-            <tr key={expense.id}>
-              <td>{expense.date}</td>
-              <td>
-                {expense.description}
-                {expense.notes && <div className="notes">{expense.notes}</div>}
-              </td>
-              <td>
-                {expense.category_name && (
-                  <span
-                    className="category-badge"
-                    style={{ backgroundColor: expense.category_color || '#6b7280' }}
-                  >
-                    {expense.category_name}
-                  </span>
-                )}
-              </td>
-              <td className="amount-col">{formatCurrency(expense.amount)}</td>
-              <td className="actions-col">
-                <button className="link" onClick={() => onEdit(expense)}>
-                  Edit
-                </button>
-                <button className="link danger" onClick={() => onDelete(expense.id)}>
-                  Delete
-                </button>
-              </td>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th className="amount-col">Amount</th>
+              <th></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {expenses.map((expense) => (
+              <tr key={expense.id}>
+                <td data-label="Date">{expense.date}</td>
+                <td data-label="Description">
+                  {expense.description}
+                  {expense.notes && <div className="notes">{expense.notes}</div>}
+                </td>
+                <td data-label="Category">
+                  {expense.category_name && (
+                    <span
+                      className="category-badge"
+                      style={{ backgroundColor: expense.category_color || '#6b7280' }}
+                    >
+                      {expense.category_name}
+                    </span>
+                  )}
+                </td>
+                <td className="amount-col" data-label="Amount">{formatCurrency(expense.amount)}</td>
+                <td className="actions-col" data-label="Actions">
+                  <button className="link" onClick={() => onEdit(expense)}>
+                    Edit
+                  </button>
+                  <button className="link danger" onClick={() => onDelete(expense.id)}>
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

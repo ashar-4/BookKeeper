@@ -86,6 +86,7 @@ main {
 
 .form-row > label {
   flex: 1;
+  min-width: 0;
 }
 
 label {
@@ -99,6 +100,7 @@ label {
 
 input,
 select {
+  width: 100%;
   padding: 8px 10px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -168,10 +170,12 @@ button.link.danger:hover {
   display: flex;
   gap: 16px;
   align-items: flex-end;
+  flex-wrap: wrap;
 }
 
 .filters label {
   margin-bottom: 0;
+  min-width: 0;
 }
 
 .error {
@@ -198,6 +202,10 @@ button.link.danger:hover {
 .total {
   font-weight: 600;
   color: #1f2430;
+}
+
+.table-scroll {
+  overflow-x: auto;
 }
 
 table {
@@ -271,5 +279,79 @@ td {
 @media (max-width: 700px) {
   .charts {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .app {
+    padding: 16px 12px 48px;
+  }
+
+  .form-row,
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filters button {
+    width: 100%;
+  }
+
+  .list-header {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .table-scroll {
+    overflow-x: visible;
+  }
+
+  table,
+  thead,
+  tbody,
+  th,
+  td,
+  tr {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    top: -9999px;
+    left: -9999px;
+  }
+
+  tbody tr {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: none;
+  }
+
+  td::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: #9ca3af;
+    flex-shrink: 0;
+  }
+
+  td.amount-col,
+  td.actions-col {
+    text-align: right;
   }
 }
