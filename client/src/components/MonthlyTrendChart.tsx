@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Expense } from '../types';
 import { formatCurrency } from '../lib/format';
+import { chartGridColor, chartTextColor, tooltipStyle } from '../lib/chartTheme';
 
 interface Props {
   expenses: Expense[];
@@ -33,11 +34,17 @@ export function MonthlyTrendChart({ expenses }: Props) {
   return (
     <ResponsiveContainer width="100%" height={260}>
       <BarChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-        <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => formatCurrency(v)} width={70} />
-        <Tooltip formatter={(value) => formatCurrency(Number(value))} />
-        <Bar dataKey="total" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartGridColor} />
+        <XAxis dataKey="label" tick={{ fontSize: 12, fill: chartTextColor }} axisLine={{ stroke: chartGridColor }} tickLine={false} />
+        <YAxis
+          tick={{ fontSize: 12, fill: chartTextColor }}
+          tickFormatter={(v) => formatCurrency(v)}
+          width={70}
+          axisLine={{ stroke: chartGridColor }}
+          tickLine={false}
+        />
+        <Tooltip formatter={(value) => formatCurrency(Number(value))} cursor={{ fill: 'rgba(255,255,255,0.04)' }} {...tooltipStyle} />
+        <Bar dataKey="total" fill="#6d6ff2" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import type { Expense } from '../types';
 import { formatCurrency } from '../lib/format';
+import { legendStyle, tooltipStyle } from '../lib/chartTheme';
 
 interface Props {
   expenses: Expense[];
@@ -35,8 +36,8 @@ export function CategoryPieChart({ expenses }: Props) {
             <Cell key={entry.name} fill={entry.color} />
           ))}
         </Pie>
-        <Tooltip formatter={(value) => formatCurrency(Number(value))} />
-        <Legend />
+        <Tooltip formatter={(value) => formatCurrency(Number(value))} {...tooltipStyle} />
+        <Legend {...legendStyle} />
       </PieChart>
     </ResponsiveContainer>
   );
