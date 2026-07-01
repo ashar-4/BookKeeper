@@ -19,6 +19,21 @@ const PERIOD_OPTIONS: { type: PeriodType; label: string }[] = [
   { type: 'year', label: 'Year' },
 ];
 
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 const today = () => new Date().toISOString().slice(0, 10);
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 const currentYear = () => String(new Date().getFullYear());
@@ -42,6 +57,8 @@ export function Filters({
 
   const hasActiveFilters = categoryFilter !== null || periodType !== 'all';
 
+  const [monthYearPart, monthMonthPart] = periodValue.split('-');
+
   return (
     <section className="filters">
       <div className="period-toggle">
@@ -64,10 +81,37 @@ export function Filters({
         </label>
       )}
       {periodType === 'month' && (
-        <label>
-          Month
-          <input type="month" value={periodValue} onChange={(e) => onPeriodChange('month', e.target.value)} />
-        </label>
+        <>
+          <label>
+            Month
+            <select
+              value={monthMonthPart}
+              onChange={(e) => onPeriodChange('month', `${monthYearPart}-${e.target.value}`)}
+            >
+              {MONTH_NAMES.map((name, i) => {
+                const value = String(i + 1).padStart(2, '0');
+                return (
+                  <option key={value} value={value}>
+                    {name}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          <label>
+            Year
+            <select
+              value={monthYearPart}
+              onChange={(e) => onPeriodChange('month', `${e.target.value}-${monthMonthPart}`)}
+            >
+              {availableYears.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
       )}
       {periodType === 'year' && (
         <label>
