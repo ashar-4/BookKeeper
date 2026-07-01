@@ -7,7 +7,7 @@ import { CategoryPieChart } from './components/CategoryPieChart';
 import { MonthlyTrendChart } from './components/MonthlyTrendChart';
 import { Login } from './components/Login';
 import { Filters, type PeriodType } from './components/Filters';
-import { formatPeriodLabel } from './lib/format';
+import { formatCurrency, formatPeriodLabel } from './lib/format';
 
 type Tab = 'add' | 'charts' | 'expenses';
 
@@ -27,8 +27,8 @@ export default function App() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
-  const [periodType, setPeriodType] = useState<PeriodType>('all');
-  const [periodValue, setPeriodValue] = useState('');
+  const [periodType, setPeriodType] = useState<PeriodType>('day');
+  const [periodValue, setPeriodValue] = useState(() => new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,6 +78,8 @@ export default function App() {
   );
 
   const periodLabel = formatPeriodLabel(periodType, periodValue);
+  const periodTotal = periodFilteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const categoryPeriodTotal = fullyFilteredExpenses.reduce((sum, e) => sum + e.amount, 0);
 
   const handleSubmit = async (input: ExpenseInput) => {
     if (editingExpense) {
@@ -181,6 +183,9 @@ export default function App() {
             <section className="charts">
               <div className="chart-card">
                 <h2>Spending by Category{periodLabel}</h2>
+                <p className="chart-total">
+                  Total: <strong>{formatCurrency(periodTotal)}</strong>
+                </p>
                 <CategoryPieChart expenses={periodFilteredExpenses} />
               </div>
               <div className="chart-card">
@@ -189,6 +194,9 @@ export default function App() {
                   {categoryFilter ? ` — ${categories.find((c) => c.id === categoryFilter)?.name}` : ''}
                   {periodLabel}
                 </h2>
+                <p className="chart-total">
+                  Total: <strong>{formatCurrency(categoryPeriodTotal)}</strong>
+                </p>
                 <MonthlyTrendChart expenses={fullyFilteredExpenses} />
               </div>
             </section>

@@ -370,10 +370,21 @@ tbody tr:hover {
 }
 
 .chart-card h2 {
-  margin: 0 0 12px;
+  margin: 0 0 4px;
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text);
+}
+
+.chart-total {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.chart-total strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 @media (max-width: 700px) {
