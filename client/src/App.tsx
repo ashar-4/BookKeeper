@@ -29,8 +29,13 @@ export default function App() {
   const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
   const [periodType, setPeriodType] = useState<PeriodType>('day');
   const [periodValue, setPeriodValue] = useState(() => new Date().toISOString().slice(0, 10));
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const stored = localStorage.getItem('theme') as 'dark' | 'light' | null;
+    return stored || 'dark';
+  });
 
   const loadCategories = async () => setCategories(await api.getCategories());
   const loadExpenses = async () => setExpenses(await api.getExpenses());
@@ -45,6 +50,11 @@ export default function App() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     (async () => {
@@ -73,8 +83,15 @@ export default function App() {
   );
 
   const fullyFilteredExpenses = useMemo(
-    () => periodFilteredExpenses.filter((e) => !categoryFilter || e.category_id === categoryFilter),
-    [periodFilteredExpenses, categoryFilter]
+    () =>
+      periodFilteredExpenses
+        .filter((e) => !categoryFilter || e.category_id === categoryFilter)
+        .filter((e) => {
+          if (!searchQuery.trim()) return true;
+          const query = searchQuery.toLowerCase();
+          return e.description.toLowerCase().includes(query) || (e.notes && e.notes.toLowerCase().includes(query));
+        }),
+    [periodFilteredExpenses, categoryFilter, searchQuery]
   );
 
   const periodLabel = formatPeriodLabel(periodType, periodValue);
@@ -126,11 +143,21 @@ export default function App() {
     <div className="app">
       <header>
         <h1>Expense Tracker</h1>
-        {authRequired && (
-          <button type="button" className="secondary" onClick={handleLogout}>
-            Log out
+        <div className="header-actions">
+          <button
+            type="button"
+            className="theme-toggle secondary"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          >
+            {theme === 'dark' ? '☀️' : '🌙'}
           </button>
-        )}
+          {authRequired && (
+            <button type="button" className="secondary" onClick={handleLogout}>
+              Log out
+            </button>
+          )}
+        </div>
       </header>
 
       {error && <div className="error banner">{error}</div>}
@@ -173,6 +200,8 @@ export default function App() {
               setPeriodValue(value);
             }}
             availableYears={availableYears}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
           />
         )}
 

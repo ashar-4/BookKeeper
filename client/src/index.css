@@ -19,6 +19,26 @@
   color: var(--text);
 }
 
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --surface: #f9fafb;
+  --surface-2: #f3f4f6;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+  --text: #1f2937;
+  --text-secondary: #6b7280;
+  --text-tertiary: #9ca3af;
+  --accent: #6d6ff2;
+  --accent-hover: #5a5cdc;
+  --danger: #dc2626;
+  --danger-bg-hover: rgba(220, 38, 38, 0.12);
+
+  background-color: var(--bg);
+  color: var(--text);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -45,6 +65,22 @@ header h1 {
   font-weight: 600;
   letter-spacing: -0.01em;
   margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.theme-toggle {
+  font-size: 1.2rem;
+  padding: 8px 12px;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .tabs {

@@ -10,6 +10,8 @@ interface Props {
   periodValue: string;
   onPeriodChange: (type: PeriodType, value: string) => void;
   availableYears: number[];
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
 }
 
 const PERIOD_OPTIONS: { type: PeriodType; label: string }[] = [
@@ -46,6 +48,8 @@ export function Filters({
   periodValue,
   onPeriodChange,
   availableYears,
+  searchQuery,
+  onSearchChange,
 }: Props) {
   const handlePeriodTypeChange = (type: PeriodType) => {
     if (type === periodType) return;
@@ -55,7 +59,7 @@ export function Filters({
     if (type === 'year') return onPeriodChange('year', currentYear());
   };
 
-  const hasActiveFilters = categoryFilter !== null || periodType !== 'all';
+  const hasActiveFilters = categoryFilter !== null || periodType !== 'all' || searchQuery.trim() !== '';
 
   const [monthYearPart, monthMonthPart] = periodValue.split('-');
 
@@ -127,6 +131,16 @@ export function Filters({
       )}
 
       <label>
+        Search
+        <input
+          type="text"
+          placeholder="Search by description or notes"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+        />
+      </label>
+
+      <label>
         Category
         <select
           value={categoryFilter ?? ''}
@@ -148,6 +162,7 @@ export function Filters({
           onClick={() => {
             onCategoryFilterChange(null);
             onPeriodChange('all', '');
+            onSearchChange('');
           }}
         >
           Clear filters

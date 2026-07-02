@@ -36,14 +36,19 @@ export async function initDb() {
   `);
 
   const defaultCategories = [
-    { name: 'Food', color: '#f97316' },
     { name: 'Rent', color: '#8b5cf6' },
+    { name: 'Grocery', color: '#10b981' },
+    { name: 'Food', color: '#f97316' },
     { name: 'Transport', color: '#3b82f6' },
-    { name: 'Utilities', color: '#10b981' },
+    { name: 'Home Essentials', color: '#f59e0b' },
+    { name: 'Utilities', color: '#06b6d4' },
     { name: 'Entertainment', color: '#ec4899' },
+    { name: 'Medical', color: '#ef4444' },
     { name: 'Shopping', color: '#eab308' },
-    { name: 'Health', color: '#ef4444' },
-    { name: 'Other', color: '#6b7280' },
+    { name: 'Puja', color: '#d946ef' },
+    { name: 'Travel', color: '#14b8a6' },
+    { name: 'Gifts', color: '#f43f5e' },
+    { name: 'Others', color: '#6b7280' },
   ];
 
   const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM categories');
