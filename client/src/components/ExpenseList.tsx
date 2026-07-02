@@ -37,6 +37,7 @@ export function ExpenseList({ expenses, onEdit, onDelete }: Props) {
                 <td data-label="Date">{expense.date}</td>
                 <td data-label="Description">
                   {expense.description}
+                  {expense.recurring_id && <span className="recurring-tag" title="Auto-generated from a recurring expense">🔁</span>}
                   {expense.notes && <div className="notes">{expense.notes}</div>}
                 </td>
                 <td data-label="Category">

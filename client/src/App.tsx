@@ -1,22 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
-import type { Category, Expense, ExpenseInput } from './types';
+import type { Budget, Category, Expense, ExpenseInput, RecurringExpense, RecurringExpenseInput } from './types';
 import { ExpenseForm } from './components/ExpenseForm';
 import { ExpenseList } from './components/ExpenseList';
 import { CategoryPieChart } from './components/CategoryPieChart';
 import { MonthlyTrendChart } from './components/MonthlyTrendChart';
 import { TopCategories } from './components/TopCategories';
 import { SpendingTrends } from './components/SpendingTrends';
+import { RecurringExpenses } from './components/RecurringExpenses';
+import { Budgets } from './components/Budgets';
 import { Login } from './components/Login';
 import { Filters, type PeriodType } from './components/Filters';
 import { formatCurrency, formatPeriodLabel } from './lib/format';
 
-type Tab = 'add' | 'charts' | 'expenses';
+type Tab = 'add' | 'charts' | 'expenses' | 'recurring' | 'budgets';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'add', label: 'Add Expense' },
   { id: 'charts', label: 'Charts' },
   { id: 'expenses', label: 'All Expenses' },
+  { id: 'recurring', label: 'Recurring' },
+  { id: 'budgets', label: 'Budgets' },
 ];
 
 export default function App() {
@@ -27,6 +31,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('add');
   const [categories, setCategories] = useState<Category[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [recurring, setRecurring] = useState<RecurringExpense[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<number | null>(null);
   const [periodType, setPeriodType] = useState<PeriodType>('day');
@@ -41,11 +47,13 @@ export default function App() {
 
   const loadCategories = async () => setCategories(await api.getCategories());
   const loadExpenses = async () => setExpenses(await api.getExpenses());
+  const loadRecurring = async () => setRecurring(await api.getRecurring());
+  const loadBudgets = async () => setBudgets(await api.getBudgets());
 
   const loadData = async () => {
     setLoading(true);
     try {
-      await Promise.all([loadCategories(), loadExpenses()]);
+      await Promise.all([loadCategories(), loadExpenses(), loadRecurring(), loadBudgets()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load data');
     } finally {
@@ -113,7 +121,7 @@ export default function App() {
     } else {
       await api.createExpense(input);
     }
-    await loadExpenses();
+    await Promise.all([loadExpenses(), loadBudgets()]);
   };
 
   const handleEditClick = (expense: Expense) => {
@@ -125,7 +133,38 @@ export default function App() {
     if (!confirm('Delete this expense?')) return;
     await api.deleteExpense(id);
     if (editingExpense?.id === id) setEditingExpense(null);
+    await Promise.all([loadExpenses(), loadBudgets()]);
+  };
+
+  const handleCreateRecurring = async (input: RecurringExpenseInput) => {
+    await api.createRecurring(input);
+    // loadExpenses() triggers server-side processing of any now-due rule, so it
+    // must resolve before loadRecurring() re-fetches last_generated_date.
     await loadExpenses();
+    await Promise.all([loadRecurring(), loadBudgets()]);
+  };
+
+  const handleToggleRecurringActive = async (rule: RecurringExpense) => {
+    await api.updateRecurring(rule.id, { active: !rule.active });
+    await loadExpenses();
+    await Promise.all([loadRecurring(), loadBudgets()]);
+  };
+
+  const handleDeleteRecurring = async (id: number) => {
+    if (!confirm('Delete this recurring expense?')) return;
+    await api.deleteRecurring(id);
+    await loadRecurring();
+  };
+
+  const handleSetBudget = async (categoryId: number, monthlyLimit: number) => {
+    await api.setBudget(categoryId, monthlyLimit);
+    await loadBudgets();
+  };
+
+  const handleDeleteBudget = async (id: number) => {
+    if (!confirm('Remove this budget?')) return;
+    await api.deleteBudget(id);
+    await loadBudgets();
   };
 
   if (checkingAuth) return null;
@@ -196,7 +235,7 @@ export default function App() {
           />
         )}
 
-        {activeTab !== 'add' && (
+        {(activeTab === 'charts' || activeTab === 'expenses') && (
           <Filters
             categories={categories}
             categoryFilter={categoryFilter}
@@ -246,6 +285,31 @@ export default function App() {
             <p>Loading...</p>
           ) : (
             <ExpenseList expenses={fullyFilteredExpenses} onEdit={handleEditClick} onDelete={handleDelete} />
+          ))}
+
+        {activeTab === 'recurring' &&
+          (loading ? (
+            <p>Loading...</p>
+          ) : (
+            <RecurringExpenses
+              categories={categories}
+              recurring={recurring}
+              onCreate={handleCreateRecurring}
+              onToggleActive={handleToggleRecurringActive}
+              onDelete={handleDeleteRecurring}
+            />
+          ))}
+
+        {activeTab === 'budgets' &&
+          (loading ? (
+            <p>Loading...</p>
+          ) : (
+            <Budgets
+              categories={categories}
+              budgets={budgets}
+              onSetBudget={handleSetBudget}
+              onDeleteBudget={handleDeleteBudget}
+            />
           ))}
       </main>
     </div>

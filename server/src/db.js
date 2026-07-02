@@ -24,6 +24,19 @@ export async function initDb() {
       color TEXT NOT NULL DEFAULT '#6b7280'
     );
 
+    CREATE TABLE IF NOT EXISTS recurring_expenses (
+      id SERIAL PRIMARY KEY,
+      description TEXT NOT NULL,
+      amount NUMERIC NOT NULL,
+      category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+      frequency TEXT NOT NULL CHECK (frequency IN ('weekly', 'monthly', 'yearly')),
+      start_date DATE NOT NULL,
+      last_generated_date DATE,
+      notes TEXT,
+      active BOOLEAN NOT NULL DEFAULT true,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
     CREATE TABLE IF NOT EXISTS expenses (
       id SERIAL PRIMARY KEY,
       description TEXT NOT NULL,
@@ -31,6 +44,16 @@ export async function initDb() {
       category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
       date DATE NOT NULL,
       notes TEXT,
+      recurring_id INTEGER REFERENCES recurring_expenses(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    ALTER TABLE expenses ADD COLUMN IF NOT EXISTS recurring_id INTEGER REFERENCES recurring_expenses(id) ON DELETE SET NULL;
+
+    CREATE TABLE IF NOT EXISTS budgets (
+      id SERIAL PRIMARY KEY,
+      category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE UNIQUE,
+      monthly_limit NUMERIC NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
   `);

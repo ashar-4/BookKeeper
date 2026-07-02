@@ -1,4 +1,4 @@
-import type { Category, Expense, ExpenseInput } from './types';
+import type { Budget, Category, Expense, ExpenseInput, RecurringExpense, RecurringExpenseInput } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -49,4 +49,16 @@ export const api = {
   updateExpense: (id: number, input: ExpenseInput) =>
     request<Expense>(`/api/expenses/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
   deleteExpense: (id: number) => request<void>(`/api/expenses/${id}`, { method: 'DELETE' }),
+
+  getRecurring: () => request<RecurringExpense[]>('/api/recurring'),
+  createRecurring: (input: RecurringExpenseInput) =>
+    request<RecurringExpense>('/api/recurring', { method: 'POST', body: JSON.stringify(input) }),
+  updateRecurring: (id: number, input: Partial<RecurringExpenseInput> & { active?: boolean }) =>
+    request<RecurringExpense>(`/api/recurring/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
+  deleteRecurring: (id: number) => request<void>(`/api/recurring/${id}`, { method: 'DELETE' }),
+
+  getBudgets: () => request<Budget[]>('/api/budgets'),
+  setBudget: (category_id: number, monthly_limit: number) =>
+    request<Budget>('/api/budgets', { method: 'POST', body: JSON.stringify({ category_id, monthly_limit }) }),
+  deleteBudget: (id: number) => request<void>(`/api/budgets/${id}`, { method: 'DELETE' }),
 };

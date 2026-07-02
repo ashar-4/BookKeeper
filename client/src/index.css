@@ -17,6 +17,7 @@
   --success: #4ade80;
   --warning: #f5b942;
   --warning-bg-hover: rgba(245, 185, 66, 0.12);
+  --surface-hover: #23262e;
 
   background-color: var(--bg);
   color: var(--text);
@@ -40,6 +41,7 @@
   --success: #16a34a;
   --warning: #b45309;
   --warning-bg-hover: rgba(180, 83, 9, 0.12);
+  --surface-hover: #e5e7eb;
 
   background-color: var(--bg);
   color: var(--text);
@@ -94,6 +96,7 @@ header h1 {
   gap: 20px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 20px;
+  overflow-x: auto;
 }
 
 .tab {
@@ -105,6 +108,8 @@ header h1 {
   font-weight: 500;
   font-size: 0.9rem;
   border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tab:hover {
@@ -276,7 +281,7 @@ button.secondary {
 }
 
 button.secondary:hover {
-  background: #23262e;
+  background: var(--surface-hover);
 }
 
 button.link {
@@ -670,5 +675,149 @@ tbody tr:hover {
   td.amount-col,
   td.actions-col {
     text-align: right;
+  }
+}
+
+.recurring-tag {
+  margin-left: 6px;
+  font-size: 0.85rem;
+}
+
+.recurring-page,
+.budgets-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.recurring-list h2,
+.budgets-list h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 14px;
+}
+
+.recurring-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.recurring-row.inactive {
+  opacity: 0.6;
+}
+
+.recurring-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.recurring-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recurring-description {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.recurring-meta {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.recurring-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.budget-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.budget-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.budget-amounts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.budget-bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.budget-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.2s ease;
+}
+
+.budget-bar-ok {
+  background: var(--success);
+}
+
+.budget-bar-warning {
+  background: var(--warning);
+}
+
+.budget-bar-over {
+  background: var(--danger);
+}
+
+.budget-percentage {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.budget-percentage-warning {
+  color: var(--warning);
+}
+
+.budget-percentage-over {
+  color: var(--danger);
+}
+
+@media (max-width: 520px) {
+  .recurring-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .recurring-actions {
+    width: 100%;
+  }
+
+  .budget-header {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

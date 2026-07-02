@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { initDb } from './db.js';
 import { expensesRouter } from './routes/expenses.js';
 import { categoriesRouter } from './routes/categories.js';
+import { recurringRouter } from './routes/recurring.js';
+import { budgetsRouter } from './routes/budgets.js';
 import { requireAuth, login, logout, authStatus } from './auth.js';
+import { processDueRecurringExpenses } from './recurringProcessor.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -30,6 +33,8 @@ app.post('/api/auth/logout', logout);
 
 app.use('/api/expenses', requireAuth, expensesRouter);
 app.use('/api/categories', requireAuth, categoriesRouter);
+app.use('/api/recurring', requireAuth, recurringRouter);
+app.use('/api/budgets', requireAuth, budgetsRouter);
 
 if (process.env.NODE_ENV === 'production') {
   const clientDist = path.join(__dirname, '..', 'public');
@@ -38,6 +43,7 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 await initDb();
+await processDueRecurringExpenses();
 
 app.listen(PORT, () => {
   console.log(`Expense tracker API running on http://localhost:${PORT}`);

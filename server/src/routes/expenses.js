@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { processDueRecurringExpenses } from '../recurringProcessor.js';
 
 export const expensesRouter = Router();
 
@@ -10,6 +11,8 @@ const withCategory = `
 `;
 
 expensesRouter.get('/', async (req, res) => {
+  await processDueRecurringExpenses();
+
   const { category_id, month } = req.query;
   const clauses = [];
   const params = [];
