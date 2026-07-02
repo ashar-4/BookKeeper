@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { Category, Expense, ExpenseInput } from '../types';
+import { formatCurrency } from '../lib/format';
 
 interface Props {
   categories: Category[];
+  expenses: Expense[];
   editingExpense: Expense | null;
   onSubmit: (input: ExpenseInput) => Promise<void>;
   onCancelEdit: () => void;
@@ -18,10 +20,20 @@ const emptyForm = (): ExpenseInput => ({
   notes: '',
 });
 
-export function ExpenseForm({ categories, editingExpense, onSubmit, onCancelEdit }: Props) {
+const findDuplicates = (form: ExpenseInput, expenses: Expense[], excludeId?: number): Expense[] =>
+  expenses.filter(
+    (e) =>
+      e.id !== excludeId &&
+      e.date === form.date &&
+      Math.abs(e.amount - form.amount) < 0.01 &&
+      (form.category_id === null || e.category_id === form.category_id)
+  );
+
+export function ExpenseForm({ categories, expenses, editingExpense, onSubmit, onCancelEdit }: Props) {
   const [form, setForm] = useState<ExpenseInput>(emptyForm());
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [duplicateWarning, setDuplicateWarning] = useState<Expense[] | null>(null);
 
   useEffect(() => {
     if (editingExpense) {
@@ -37,6 +49,23 @@ export function ExpenseForm({ categories, editingExpense, onSubmit, onCancelEdit
     }
   }, [editingExpense]);
 
+  useEffect(() => {
+    setDuplicateWarning(null);
+  }, [form]);
+
+  const doSubmit = async () => {
+    setSubmitting(true);
+    try {
+      await onSubmit(form);
+      setForm(emptyForm());
+      setDuplicateWarning(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -48,15 +77,12 @@ export function ExpenseForm({ categories, editingExpense, onSubmit, onCancelEdit
       setError('Amount must be greater than 0');
       return;
     }
-    setSubmitting(true);
-    try {
-      await onSubmit(form);
-      setForm(emptyForm());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-    } finally {
-      setSubmitting(false);
+    const duplicates = findDuplicates(form, expenses, editingExpense?.id);
+    if (duplicates.length > 0) {
+      setDuplicateWarning(duplicates);
+      return;
     }
+    await doSubmit();
   };
 
   return (
@@ -120,16 +146,39 @@ export function ExpenseForm({ categories, editingExpense, onSubmit, onCancelEdit
           placeholder="Optional"
         />
       </label>
-      <div className="form-actions">
-        <button type="submit" disabled={submitting}>
-          {editingExpense ? 'Save Changes' : 'Add Expense'}
-        </button>
-        {editingExpense && (
-          <button type="button" className="secondary" onClick={onCancelEdit}>
-            Cancel
+      {duplicateWarning ? (
+        <div className="duplicate-warning">
+          <p>
+            ⚠️ This looks like {duplicateWarning.length === 1 ? 'a duplicate of an existing expense' : `a duplicate of ${duplicateWarning.length} existing expenses`}:
+          </p>
+          <ul>
+            {duplicateWarning.map((e) => (
+              <li key={e.id}>
+                {e.description} — {formatCurrency(e.amount)} on {e.date}
+              </li>
+            ))}
+          </ul>
+          <div className="form-actions">
+            <button type="button" onClick={doSubmit} disabled={submitting}>
+              Add Anyway
+            </button>
+            <button type="button" className="secondary" onClick={() => setDuplicateWarning(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="form-actions">
+          <button type="submit" disabled={submitting}>
+            {editingExpense ? 'Save Changes' : 'Add Expense'}
           </button>
-        )}
-      </div>
+          {editingExpense && (
+            <button type="button" className="secondary" onClick={onCancelEdit}>
+              Cancel
+            </button>
+          )}
+        </div>
+      )}
     </form>
   );
 }

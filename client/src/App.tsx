@@ -5,6 +5,8 @@ import { ExpenseForm } from './components/ExpenseForm';
 import { ExpenseList } from './components/ExpenseList';
 import { CategoryPieChart } from './components/CategoryPieChart';
 import { MonthlyTrendChart } from './components/MonthlyTrendChart';
+import { TopCategories } from './components/TopCategories';
+import { SpendingTrends } from './components/SpendingTrends';
 import { Login } from './components/Login';
 import { Filters, type PeriodType } from './components/Filters';
 import { formatCurrency, formatPeriodLabel } from './lib/format';
@@ -80,6 +82,11 @@ export default function App() {
         return e.date.startsWith(periodValue);
       }),
     [expenses, periodType, periodValue]
+  );
+
+  const categoryFilteredExpenses = useMemo(
+    () => expenses.filter((e) => !categoryFilter || e.category_id === categoryFilter),
+    [expenses, categoryFilter]
   );
 
   const fullyFilteredExpenses = useMemo(
@@ -179,6 +186,7 @@ export default function App() {
         {activeTab === 'add' && (
           <ExpenseForm
             categories={categories}
+            expenses={expenses}
             editingExpense={editingExpense}
             onSubmit={handleSubmit}
             onCancelEdit={() => {
@@ -210,6 +218,7 @@ export default function App() {
             <p>Loading...</p>
           ) : (
             <section className="charts">
+              <SpendingTrends expenses={categoryFilteredExpenses} />
               <div className="chart-card">
                 <h2>Spending by Category{periodLabel}</h2>
                 <p className="chart-total">
@@ -228,6 +237,7 @@ export default function App() {
                 </p>
                 <MonthlyTrendChart expenses={fullyFilteredExpenses} />
               </div>
+              <TopCategories expenses={periodFilteredExpenses} />
             </section>
           ))}
 
