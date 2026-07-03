@@ -3,9 +3,11 @@ import { api } from '../api';
 
 interface Props {
   onSuccess: () => void;
+  onToggleMode: () => void;
 }
 
-export function Login({ onSuccess }: Props) {
+export function Signin({ onSuccess, onToggleMode }: Props) {
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -13,12 +15,18 @@ export function Login({ onSuccess }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!email || !password) {
+      setError('Email and password required');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await api.login(password);
+      await api.signin(email, password);
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(err instanceof Error ? err.message : 'Sign in failed');
     } finally {
       setSubmitting(false);
     }
@@ -28,18 +36,32 @@ export function Login({ onSuccess }: Props) {
     <div className="login-screen">
       <form className="login-form" onSubmit={handleSubmit}>
         <h1>Expense Tracker</h1>
+        <p className="subtitle">Sign In</p>
         {error && <div className="error">{error}</div>}
+        <label>
+          Email
+          <input
+            type="email"
+            autoFocus
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={submitting}
+          />
+        </label>
         <label>
           Password
           <input
             type="password"
-            autoFocus
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            disabled={submitting}
           />
         </label>
         <button type="submit" disabled={submitting}>
-          Unlock
+          {submitting ? 'Signing in...' : 'Sign In'}
+        </button>
+        <button type="button" className="secondary" onClick={onToggleMode} disabled={submitting}>
+          Don't have an account? Sign Up
         </button>
       </form>
     </div>

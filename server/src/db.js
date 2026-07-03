@@ -18,14 +18,31 @@ export const pool = new Pool({
 
 export async function initDb() {
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE IF NOT EXISTS families (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
     CREATE TABLE IF NOT EXISTS categories (
       id SERIAL PRIMARY KEY,
-      name TEXT NOT NULL UNIQUE,
-      color TEXT NOT NULL DEFAULT '#6b7280'
+      family_id INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      color TEXT NOT NULL DEFAULT '#6b7280',
+      UNIQUE(family_id, name)
     );
 
     CREATE TABLE IF NOT EXISTS recurring_expenses (
       id SERIAL PRIMARY KEY,
+      family_id INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
       description TEXT NOT NULL,
       amount NUMERIC NOT NULL,
       category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
@@ -39,6 +56,7 @@ export async function initDb() {
 
     CREATE TABLE IF NOT EXISTS expenses (
       id SERIAL PRIMARY KEY,
+      family_id INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
       description TEXT NOT NULL,
       amount NUMERIC NOT NULL,
       category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
@@ -48,13 +66,13 @@ export async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
-    ALTER TABLE expenses ADD COLUMN IF NOT EXISTS recurring_id INTEGER REFERENCES recurring_expenses(id) ON DELETE SET NULL;
-
     CREATE TABLE IF NOT EXISTS budgets (
       id SERIAL PRIMARY KEY,
-      category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE UNIQUE,
+      family_id INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+      category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
       monthly_limit NUMERIC NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      UNIQUE(family_id, category_id)
     );
   `);
 
@@ -73,11 +91,4 @@ export async function initDb() {
     { name: 'Gifts', color: '#f43f5e' },
     { name: 'Others', color: '#6b7280' },
   ];
-
-  const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM categories');
-  if (rows[0].count === 0) {
-    for (const c of defaultCategories) {
-      await pool.query('INSERT INTO categories (name, color) VALUES ($1, $2)', [c.name, c.color]);
-    }
-  }
 }

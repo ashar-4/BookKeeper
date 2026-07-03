@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
-import type { Budget, Category, Expense, ExpenseInput, RecurringExpense, RecurringExpenseInput } from './types';
+import type { Budget, Category, Expense, ExpenseInput, Family, RecurringExpense, RecurringExpenseInput, User } from './types';
 import { ExpenseForm } from './components/ExpenseForm';
 import { ExpenseList } from './components/ExpenseList';
 import { CategoryPieChart } from './components/CategoryPieChart';
@@ -9,7 +9,9 @@ import { TopCategories } from './components/TopCategories';
 import { SpendingTrends } from './components/SpendingTrends';
 import { RecurringExpenses } from './components/RecurringExpenses';
 import { Budgets } from './components/Budgets';
-import { Login } from './components/Login';
+import { Signup } from './components/Signup';
+import { Signin } from './components/Signin';
+import { FamilySelector } from './components/FamilySelector';
 import { Filters, type PeriodType } from './components/Filters';
 import { formatCurrency, formatPeriodLabel } from './lib/format';
 
@@ -24,9 +26,12 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export default function App() {
-  const [authRequired, setAuthRequired] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [families, setFamilies] = useState<Family[]>([]);
+  const [selectedFamily, setSelectedFamily] = useState<Family | null>(null);
+  const [signinMode, setSigninMode] = useState(true);
 
   const [activeTab, setActiveTab] = useState<Tab>('add');
   const [categories, setCategories] = useState<Category[]>([]);
@@ -45,10 +50,22 @@ export default function App() {
     return stored || 'dark';
   });
 
-  const loadCategories = async () => setCategories(await api.getCategories());
-  const loadExpenses = async () => setExpenses(await api.getExpenses());
-  const loadRecurring = async () => setRecurring(await api.getRecurring());
-  const loadBudgets = async () => setBudgets(await api.getBudgets());
+  const loadCategories = async () => {
+    if (!selectedFamily) return;
+    setCategories(await api.getCategories(selectedFamily.id));
+  };
+  const loadExpenses = async () => {
+    if (!selectedFamily) return;
+    setExpenses(await api.getExpenses(selectedFamily.id));
+  };
+  const loadRecurring = async () => {
+    if (!selectedFamily) return;
+    setRecurring(await api.getRecurring(selectedFamily.id));
+  };
+  const loadBudgets = async () => {
+    if (!selectedFamily) return;
+    setBudgets(await api.getBudgets(selectedFamily.id));
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -69,12 +86,23 @@ export default function App() {
   useEffect(() => {
     (async () => {
       const status = await api.getAuthStatus();
-      setAuthRequired(status.required);
-      setAuthenticated(status.authenticated);
+      if (status.authenticated && status.user && status.families) {
+        setUser(status.user);
+        setFamilies(status.families);
+        setAuthenticated(true);
+        if (status.families.length === 1) {
+          setSelectedFamily(status.families[0]);
+        }
+      }
       setCheckingAuth(false);
-      if (status.authenticated) await loadData();
     })();
   }, []);
+
+  useEffect(() => {
+    if (authenticated && selectedFamily) {
+      loadData();
+    }
+  }, [authenticated, selectedFamily]);
 
   const availableYears = useMemo(() => {
     const years = new Set(expenses.map((e) => Number(e.date.slice(0, 4))));
@@ -114,12 +142,13 @@ export default function App() {
   const categoryPeriodTotal = fullyFilteredExpenses.reduce((sum, e) => sum + e.amount, 0);
 
   const handleSubmit = async (input: ExpenseInput) => {
+    if (!selectedFamily) return;
     if (editingExpense) {
-      await api.updateExpense(editingExpense.id, input);
+      await api.updateExpense(selectedFamily.id, editingExpense.id, input);
       setEditingExpense(null);
       setActiveTab('expenses');
     } else {
-      await api.createExpense(input);
+      await api.createExpense(selectedFamily.id, input);
     }
     await Promise.all([loadExpenses(), loadBudgets()]);
   };
@@ -130,14 +159,16 @@ export default function App() {
   };
 
   const handleDelete = async (id: number) => {
+    if (!selectedFamily) return;
     if (!confirm('Delete this expense?')) return;
-    await api.deleteExpense(id);
+    await api.deleteExpense(selectedFamily.id, id);
     if (editingExpense?.id === id) setEditingExpense(null);
     await Promise.all([loadExpenses(), loadBudgets()]);
   };
 
   const handleCreateRecurring = async (input: RecurringExpenseInput) => {
-    await api.createRecurring(input);
+    if (!selectedFamily) return;
+    await api.createRecurring(selectedFamily.id, input);
     // loadExpenses() triggers server-side processing of any now-due rule, so it
     // must resolve before loadRecurring() re-fetches last_generated_date.
     await loadExpenses();
@@ -145,36 +176,62 @@ export default function App() {
   };
 
   const handleToggleRecurringActive = async (rule: RecurringExpense) => {
-    await api.updateRecurring(rule.id, { active: !rule.active });
+    if (!selectedFamily) return;
+    await api.updateRecurring(selectedFamily.id, rule.id, { active: !rule.active });
     await loadExpenses();
     await Promise.all([loadRecurring(), loadBudgets()]);
   };
 
   const handleDeleteRecurring = async (id: number) => {
+    if (!selectedFamily) return;
     if (!confirm('Delete this recurring expense?')) return;
-    await api.deleteRecurring(id);
+    await api.deleteRecurring(selectedFamily.id, id);
     await loadRecurring();
   };
 
   const handleSetBudget = async (categoryId: number, monthlyLimit: number) => {
-    await api.setBudget(categoryId, monthlyLimit);
+    if (!selectedFamily) return;
+    await api.setBudget(selectedFamily.id, categoryId, monthlyLimit);
     await loadBudgets();
   };
 
   const handleDeleteBudget = async (id: number) => {
+    if (!selectedFamily) return;
     if (!confirm('Remove this budget?')) return;
-    await api.deleteBudget(id);
+    await api.deleteBudget(selectedFamily.id, id);
     await loadBudgets();
   };
 
   if (checkingAuth) return null;
 
-  if (authRequired && !authenticated) {
-    return (
-      <Login
-        onSuccess={async () => {
+  if (!authenticated) {
+    return signinMode ? (
+      <Signin
+        onSuccess={() => {
           setAuthenticated(true);
-          await loadData();
+        }}
+        onToggleMode={() => setSigninMode(false)}
+      />
+    ) : (
+      <Signup
+        onSuccess={() => {
+          setAuthenticated(true);
+        }}
+        onToggleMode={() => setSigninMode(true)}
+      />
+    );
+  }
+
+  if (!selectedFamily || families.length === 0) {
+    return (
+      <FamilySelector
+        families={families}
+        onSelect={setSelectedFamily}
+        onLogout={() => {
+          setAuthenticated(false);
+          setUser(null);
+          setFamilies([]);
+          setSelectedFamily(null);
         }}
       />
     );
@@ -183,13 +240,28 @@ export default function App() {
   const handleLogout = async () => {
     await api.logout();
     setAuthenticated(false);
+    setUser(null);
+    setFamilies([]);
+    setSelectedFamily(null);
   };
 
   return (
     <div className="app">
       <header>
-        <h1>Expense Tracker</h1>
+        <div>
+          <h1>Expense Tracker</h1>
+          {selectedFamily && <p className="family-name">{selectedFamily.name}</p>}
+        </div>
         <div className="header-actions">
+          {families.length > 1 && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setSelectedFamily(null)}
+            >
+              Switch Family
+            </button>
+          )}
           <button
             type="button"
             className="theme-toggle secondary"
@@ -198,11 +270,9 @@ export default function App() {
           >
             {theme === 'dark' ? '☀️' : '🌙'}
           </button>
-          {authRequired && (
-            <button type="button" className="secondary" onClick={handleLogout}>
-              Log out
-            </button>
-          )}
+          <button type="button" className="secondary" onClick={handleLogout}>
+            Log out
+          </button>
         </div>
       </header>
 

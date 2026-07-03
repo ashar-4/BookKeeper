@@ -1,7 +1,20 @@
+export interface User {
+  id: number;
+  email: string;
+}
+
+export interface Family {
+  id: number;
+  name: string;
+  user_id: number;
+  created_at: string;
+}
+
 export interface Category {
   id: number;
   name: string;
   color: string;
+  family_id: number;
 }
 
 export interface Expense {

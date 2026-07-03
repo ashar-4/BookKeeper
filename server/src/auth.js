@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
+import bcrypt from 'bcrypt';
+import { pool } from './db.js';
 
 const COOKIE_NAME = 'et_session';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-
 const secret = process.env.SESSION_SECRET || 'dev-secret-change-me';
-const appPassword = process.env.APP_PASSWORD;
 
 function sign(value) {
   const hmac = crypto.createHmac('sha256', secret).update(value).digest('hex');
@@ -12,41 +12,113 @@ function sign(value) {
 }
 
 function verify(token) {
-  if (!token) return false;
+  if (!token) return null;
   const sepIndex = token.lastIndexOf('.');
-  if (sepIndex === -1) return false;
+  if (sepIndex === -1) return null;
   const value = token.slice(0, sepIndex);
   const hmac = token.slice(sepIndex + 1);
   const expected = crypto.createHmac('sha256', secret).update(value).digest('hex');
   const hmacBuf = Buffer.from(hmac);
   const expectedBuf = Buffer.from(expected);
   if (hmacBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(hmacBuf, expectedBuf)) {
-    return false;
+    return null;
   }
-  const expiry = Number(value.split(':')[1]);
-  return Number.isFinite(expiry) && Date.now() < expiry;
+  const [userIdStr, expiryStr] = value.split(':');
+  const userId = Number(userIdStr);
+  const expiry = Number(expiryStr);
+  if (!Number.isFinite(userId) || !Number.isFinite(expiry) || Date.now() > expiry) {
+    return null;
+  }
+  return userId;
 }
 
 export function requireAuth(req, res, next) {
-  if (!appPassword) return next();
-  if (verify(req.cookies?.[COOKIE_NAME])) return next();
+  const userId = verify(req.cookies?.[COOKIE_NAME]);
+  if (userId) {
+    req.userId = userId;
+    return next();
+  }
   res.status(401).json({ error: 'Unauthorized' });
 }
 
-export function login(req, res) {
-  if (!appPassword) return res.json({ ok: true });
-  const { password } = req.body;
-  if (password !== appPassword) {
-    return res.status(401).json({ error: 'Incorrect password' });
+export async function signup(req, res) {
+  const { email, password } = req.body;
+  if (!email || typeof email !== 'string' || !password || typeof password !== 'string') {
+    return res.status(400).json({ error: 'email and password required' });
   }
-  const expiry = Date.now() + THIRTY_DAYS_MS;
-  res.cookie(COOKIE_NAME, sign(`ok:${expiry}`), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: THIRTY_DAYS_MS,
-  });
-  res.json({ ok: true });
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'password must be at least 8 characters' });
+  }
+
+  try {
+    const passwordHash = await bcrypt.hash(password, 10);
+    const { rows: userRows } = await pool.query(
+      'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id',
+      [email.toLowerCase(), passwordHash]
+    );
+    const userId = userRows[0].id;
+
+    // Create a default family for the user
+    const { rows: familyRows } = await pool.query(
+      'INSERT INTO families (user_id, name) VALUES ($1, $2) RETURNING id',
+      [userId, `${email.split('@')[0]}'s Family`]
+    );
+
+    const expiry = Date.now() + THIRTY_DAYS_MS;
+    res.cookie(COOKIE_NAME, sign(`${userId}:${expiry}`), {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: THIRTY_DAYS_MS,
+    });
+
+    res.status(201).json({ user: { id: userId, email: email.toLowerCase() }, families: [{ id: familyRows[0].id, name: `${email.split('@')[0]}'s Family`, user_id: userId }] });
+  } catch (err) {
+    if (err.code === '23505') {
+      // unique constraint violation
+      return res.status(409).json({ error: 'Email already registered' });
+    }
+    res.status(500).json({ error: 'Signup failed' });
+  }
+}
+
+export async function signin(req, res) {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: 'email and password required' });
+  }
+
+  try {
+    const { rows } = await pool.query('SELECT id, password_hash FROM users WHERE email = $1', [
+      email.toLowerCase(),
+    ]);
+    if (rows.length === 0) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    const user = rows[0];
+    const valid = await bcrypt.compare(password, user.password_hash);
+    if (!valid) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    // Get user's families
+    const { rows: familyRows } = await pool.query('SELECT id, name FROM families WHERE user_id = $1', [
+      user.id,
+    ]);
+
+    const expiry = Date.now() + THIRTY_DAYS_MS;
+    res.cookie(COOKIE_NAME, sign(`${user.id}:${expiry}`), {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: THIRTY_DAYS_MS,
+    });
+
+    res.json({ user: { id: user.id, email: email.toLowerCase() }, families: familyRows });
+  } catch (err) {
+    res.status(500).json({ error: 'Signin failed' });
+  }
 }
 
 export function logout(req, res) {
@@ -54,7 +126,24 @@ export function logout(req, res) {
   res.json({ ok: true });
 }
 
-export function authStatus(req, res) {
-  if (!appPassword) return res.json({ required: false, authenticated: true });
-  res.json({ required: true, authenticated: verify(req.cookies?.[COOKIE_NAME]) });
+export async function authStatus(req, res) {
+  const userId = verify(req.cookies?.[COOKIE_NAME]);
+  if (!userId) {
+    return res.json({ required: true, authenticated: false });
+  }
+
+  try {
+    const { rows } = await pool.query('SELECT email FROM users WHERE id = $1', [userId]);
+    if (rows.length === 0) {
+      return res.json({ required: true, authenticated: false });
+    }
+
+    const { rows: familyRows } = await pool.query('SELECT id, name, user_id, created_at FROM families WHERE user_id = $1', [
+      userId,
+    ]);
+
+    res.json({ required: true, authenticated: true, user: { id: userId, email: rows[0].email }, families: familyRows });
+  } catch (err) {
+    res.json({ required: true, authenticated: false });
+  }
 }

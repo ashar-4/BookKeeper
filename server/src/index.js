@@ -2,12 +2,13 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initDb } from './db.js';
+import { initDb, pool } from './db.js';
 import { expensesRouter } from './routes/expenses.js';
 import { categoriesRouter } from './routes/categories.js';
 import { recurringRouter } from './routes/recurring.js';
 import { budgetsRouter } from './routes/budgets.js';
-import { requireAuth, login, logout, authStatus } from './auth.js';
+import { familiesRouter } from './routes/families.js';
+import { requireAuth, signup, signin, logout, authStatus } from './auth.js';
 import { processDueRecurringExpenses } from './recurringProcessor.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,13 +29,34 @@ app.use(cookieParser());
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.get('/api/auth/status', authStatus);
-app.post('/api/auth/login', login);
+app.post('/api/auth/signup', signup);
+app.post('/api/auth/signin', signin);
 app.post('/api/auth/logout', logout);
 
-app.use('/api/expenses', requireAuth, expensesRouter);
-app.use('/api/categories', requireAuth, categoriesRouter);
-app.use('/api/recurring', requireAuth, recurringRouter);
-app.use('/api/budgets', requireAuth, budgetsRouter);
+app.use('/api/families', requireAuth, familiesRouter);
+
+// Middleware to validate family membership for data routes
+const requireFamilyAccess = async (req, res, next) => {
+  const familyId = req.params.familyId;
+  if (!familyId) {
+    return res.status(400).json({ error: 'familyId is required' });
+  }
+  // Verify user has access to this family
+  const { rows } = await pool.query('SELECT id FROM families WHERE id = $1 AND user_id = $2', [
+    familyId,
+    req.userId,
+  ]);
+  if (rows.length === 0) {
+    return res.status(403).json({ error: 'Access denied' });
+  }
+  req.familyId = Number(familyId);
+  next();
+};
+
+app.use('/api/families/:familyId/expenses', requireAuth, requireFamilyAccess, expensesRouter);
+app.use('/api/families/:familyId/categories', requireAuth, requireFamilyAccess, categoriesRouter);
+app.use('/api/families/:familyId/recurring', requireAuth, requireFamilyAccess, recurringRouter);
+app.use('/api/families/:familyId/budgets', requireAuth, requireFamilyAccess, budgetsRouter);
 
 if (process.env.NODE_ENV === 'production') {
   const clientDist = path.join(__dirname, '..', 'public');

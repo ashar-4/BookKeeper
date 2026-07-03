@@ -14,8 +14,8 @@ expensesRouter.get('/', async (req, res) => {
   await processDueRecurringExpenses();
 
   const { category_id, month } = req.query;
-  const clauses = [];
-  const params = [];
+  const clauses = ['expenses.family_id = $1'];
+  const params = [req.familyId];
 
   if (category_id) {
     params.push(category_id);
@@ -26,7 +26,7 @@ expensesRouter.get('/', async (req, res) => {
     clauses.push(`to_char(expenses.date, 'YYYY-MM') = $${params.length}`);
   }
 
-  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+  const where = `WHERE ${clauses.join(' AND ')}`;
   const { rows } = await pool.query(
     `${withCategory} ${where} ORDER BY expenses.date DESC, expenses.id DESC`,
     params
@@ -48,10 +48,10 @@ expensesRouter.post('/', async (req, res) => {
   }
 
   const { rows } = await pool.query(
-    `INSERT INTO expenses (description, amount, category_id, date, notes)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO expenses (family_id, description, amount, category_id, date, notes)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING id`,
-    [description.trim(), amountNum, category_id || null, date, notes || null]
+    [req.familyId, description.trim(), amountNum, category_id || null, date, notes || null]
   );
 
   const { rows: expenseRows } = await pool.query(`${withCategory} WHERE expenses.id = $1`, [
@@ -61,9 +61,10 @@ expensesRouter.post('/', async (req, res) => {
 });
 
 expensesRouter.put('/:id', async (req, res) => {
-  const { rows: existingRows } = await pool.query('SELECT * FROM expenses WHERE id = $1', [
-    req.params.id,
-  ]);
+  const { rows: existingRows } = await pool.query(
+    'SELECT * FROM expenses WHERE id = $1 AND family_id = $2',
+    [req.params.id, req.familyId]
+  );
   const existing = existingRows[0];
   if (!existing) {
     return res.status(404).json({ error: 'Expense not found' });
@@ -93,6 +94,9 @@ expensesRouter.put('/:id', async (req, res) => {
 });
 
 expensesRouter.delete('/:id', async (req, res) => {
-  await pool.query('DELETE FROM expenses WHERE id = $1', [req.params.id]);
+  await pool.query('DELETE FROM expenses WHERE id = $1 AND family_id = $2', [
+    req.params.id,
+    req.familyId,
+  ]);
   res.status(204).end();
 });

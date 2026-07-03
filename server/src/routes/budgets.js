@@ -12,12 +12,14 @@ budgetsRouter.get('/', async (req, res) => {
        COALESCE((
          SELECT SUM(amount) FROM expenses
          WHERE expenses.category_id = budgets.category_id
+           AND expenses.family_id = budgets.family_id
            AND to_char(expenses.date, 'YYYY-MM') = $1
        ), 0) AS spent
      FROM budgets
      JOIN categories ON categories.id = budgets.category_id
+     WHERE budgets.family_id = $2
      ORDER BY categories.name`,
-    [currentMonth]
+    [currentMonth, req.familyId]
   );
   res.json(rows);
 });
@@ -33,10 +35,10 @@ budgetsRouter.post('/', async (req, res) => {
   }
 
   const { rows } = await pool.query(
-    `INSERT INTO budgets (category_id, monthly_limit) VALUES ($1, $2)
-     ON CONFLICT (category_id) DO UPDATE SET monthly_limit = $2
+    `INSERT INTO budgets (family_id, category_id, monthly_limit) VALUES ($1, $2, $3)
+     ON CONFLICT (family_id, category_id) DO UPDATE SET monthly_limit = $3
      RETURNING id`,
-    [category_id, limitNum]
+    [req.familyId, category_id, limitNum]
   );
 
   const now = new Date();
@@ -46,6 +48,7 @@ budgetsRouter.post('/', async (req, res) => {
        COALESCE((
          SELECT SUM(amount) FROM expenses
          WHERE expenses.category_id = budgets.category_id
+           AND expenses.family_id = budgets.family_id
            AND to_char(expenses.date, 'YYYY-MM') = $2
        ), 0) AS spent
      FROM budgets JOIN categories ON categories.id = budgets.category_id WHERE budgets.id = $1`,
@@ -55,6 +58,9 @@ budgetsRouter.post('/', async (req, res) => {
 });
 
 budgetsRouter.delete('/:id', async (req, res) => {
-  await pool.query('DELETE FROM budgets WHERE id = $1', [req.params.id]);
+  await pool.query('DELETE FROM budgets WHERE id = $1 AND family_id = $2', [
+    req.params.id,
+    req.familyId,
+  ]);
   res.status(204).end();
 });
