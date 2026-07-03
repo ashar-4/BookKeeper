@@ -32,6 +32,26 @@ export async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
+    CREATE TABLE IF NOT EXISTS family_members (
+      family_id INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      role TEXT NOT NULL CHECK (role IN ('owner', 'member')) DEFAULT 'member',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (family_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS family_invites (
+      id SERIAL PRIMARY KEY,
+      family_id INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+      code TEXT NOT NULL UNIQUE,
+      email TEXT,
+      role TEXT NOT NULL CHECK (role IN ('owner', 'member')) DEFAULT 'member',
+      created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      accepted_at TIMESTAMPTZ
+    );
+
     CREATE TABLE IF NOT EXISTS categories (
       id SERIAL PRIMARY KEY,
       family_id INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
@@ -74,6 +94,13 @@ export async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       UNIQUE(family_id, category_id)
     );
+  `);
+
+  // Backfill family_members for families created before the roles/invites feature existed.
+  await pool.query(`
+    INSERT INTO family_members (family_id, user_id, role)
+    SELECT id, user_id, 'owner' FROM families
+    ON CONFLICT (family_id, user_id) DO NOTHING
   `);
 
   const defaultCategories = [

@@ -12,10 +12,11 @@ import { Budgets } from './components/Budgets';
 import { Signup } from './components/Signup';
 import { Signin } from './components/Signin';
 import { FamilySelector } from './components/FamilySelector';
+import { FamilyMembers } from './components/FamilyMembers';
 import { Filters, type PeriodType } from './components/Filters';
 import { formatCurrency, formatPeriodLabel } from './lib/format';
 
-type Tab = 'add' | 'charts' | 'expenses' | 'recurring' | 'budgets';
+type Tab = 'add' | 'charts' | 'expenses' | 'recurring' | 'budgets' | 'members';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'add', label: 'Add Expense' },
@@ -23,6 +24,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'expenses', label: 'All Expenses' },
   { id: 'recurring', label: 'Recurring' },
   { id: 'budgets', label: 'Budgets' },
+  { id: 'members', label: 'Members' },
 ];
 
 export default function App() {
@@ -231,6 +233,10 @@ export default function App() {
           setFamilies((prev) => [family, ...prev]);
           setSelectedFamily(family);
         }}
+        onJoined={(family) => {
+          setFamilies((prev) => [family, ...prev.filter((f) => f.id !== family.id)]);
+          setSelectedFamily(family);
+        }}
         onLogout={() => {
           setAuthenticated(false);
           setUser(null);
@@ -385,6 +391,10 @@ export default function App() {
               onDeleteBudget={handleDeleteBudget}
             />
           ))}
+
+        {activeTab === 'members' && user && (
+          <FamilyMembers family={selectedFamily} currentUserId={user.id} />
+        )}
       </main>
     </div>
   );

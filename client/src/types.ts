@@ -3,11 +3,40 @@ export interface User {
   email: string;
 }
 
+export type FamilyRole = 'owner' | 'member';
+
 export interface Family {
   id: number;
   name: string;
   user_id: number;
   created_at: string;
+  role: FamilyRole;
+}
+
+export interface FamilyMember {
+  id: number;
+  email: string;
+  role: FamilyRole;
+  created_at: string;
+}
+
+export interface FamilyInvite {
+  id: number;
+  code: string;
+  email: string | null;
+  role: FamilyRole;
+  created_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+}
+
+export interface PendingInvite {
+  id: number;
+  code: string;
+  role: FamilyRole;
+  expires_at: string;
+  family_id: number;
+  family_name: string;
 }
 
 export interface Category {

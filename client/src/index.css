@@ -215,6 +215,174 @@ header h1 {
   border-color: var(--border-strong);
 }
 
+.family-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.role-badge {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+.role-badge.role-owner {
+  background: var(--warning-bg-hover);
+  color: var(--warning);
+  border-color: var(--warning);
+}
+
+.pending-invites {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pending-invite-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.pending-invite-row button {
+  flex-shrink: 0;
+  width: auto;
+  padding: 6px 12px;
+}
+
+.family-members {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.member-list,
+.invite-form-card,
+.invite-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.member-list h2,
+.invite-form-card h2,
+.invite-list h2 {
+  margin: 0 0 16px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.member-row,
+.invite-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.member-row:last-child,
+.invite-row:last-child {
+  border-bottom: none;
+}
+
+.member-info,
+.invite-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+.member-email {
+  font-weight: 500;
+}
+
+.member-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.member-actions select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.invite-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.invite-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.invite-form input,
+.invite-form select {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.invite-code {
+  font-family: monospace;
+  background: var(--surface-2);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.invite-email,
+.invite-expiry {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.member-actions button.danger,
+.invite-row button.danger {
+  width: auto;
+  padding: 6px 12px;
+  color: var(--danger);
+  background: transparent;
+  border: 1px solid var(--danger);
+}
+
+.member-actions button.danger:hover,
+.invite-row button.danger:hover {
+  background: var(--danger-bg-hover);
+}
+
 .family-selector .logout {
   margin-top: 20px;
 }

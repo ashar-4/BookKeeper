@@ -1,4 +1,4 @@
-import type { Budget, Category, Expense, ExpenseInput, Family, RecurringExpense, RecurringExpenseInput, User } from './types';
+import type { Budget, Category, Expense, ExpenseInput, Family, FamilyInvite, FamilyMember, PendingInvite, RecurringExpense, RecurringExpenseInput, User } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -39,6 +39,22 @@ export const api = {
   getFamilies: () => request<Family[]>('/api/families'),
   createFamily: (name: string) =>
     request<Family>('/api/families', { method: 'POST', body: JSON.stringify({ name }) }),
+
+  getMembers: (familyId: number) => request<FamilyMember[]>(`/api/families/${familyId}/members`),
+  updateMemberRole: (familyId: number, userId: number, role: 'owner' | 'member') =>
+    request<{ ok: true }>(`/api/families/${familyId}/members/${userId}`, { method: 'PATCH', body: JSON.stringify({ role }) }),
+  removeMember: (familyId: number, userId: number) =>
+    request<void>(`/api/families/${familyId}/members/${userId}`, { method: 'DELETE' }),
+
+  getInvites: (familyId: number) => request<FamilyInvite[]>(`/api/families/${familyId}/invites`),
+  createInvite: (familyId: number, email: string, role: 'owner' | 'member') =>
+    request<FamilyInvite>(`/api/families/${familyId}/invites`, { method: 'POST', body: JSON.stringify({ email: email || undefined, role }) }),
+  deleteInvite: (familyId: number, inviteId: number) =>
+    request<void>(`/api/families/${familyId}/invites/${inviteId}`, { method: 'DELETE' }),
+
+  getPendingInvites: () => request<PendingInvite[]>('/api/invites/pending'),
+  acceptInvite: (code: string) =>
+    request<{ id: number; name: string; role: 'owner' | 'member' }>('/api/invites/accept', { method: 'POST', body: JSON.stringify({ code }) }),
 
   getCategories: (familyId: number) => request<Category[]>(`/api/families/${familyId}/categories`),
   createCategory: (familyId: number, name: string, color: string) =>

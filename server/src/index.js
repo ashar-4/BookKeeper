@@ -8,6 +8,7 @@ import { categoriesRouter } from './routes/categories.js';
 import { recurringRouter } from './routes/recurring.js';
 import { budgetsRouter } from './routes/budgets.js';
 import { familiesRouter } from './routes/families.js';
+import { invitesRouter, familyInvitesRouter } from './routes/invites.js';
 import { requireAuth, signup, signin, logout, authStatus } from './auth.js';
 import { processDueRecurringExpenses } from './recurringProcessor.js';
 
@@ -33,7 +34,9 @@ app.post('/api/auth/signup', signup);
 app.post('/api/auth/signin', signin);
 app.post('/api/auth/logout', logout);
 
+app.use('/api/families/:id/invites', requireAuth, familyInvitesRouter);
 app.use('/api/families', requireAuth, familiesRouter);
+app.use('/api/invites', requireAuth, invitesRouter);
 
 // Middleware to validate family membership for data routes
 const requireFamilyAccess = async (req, res, next) => {
@@ -41,15 +44,16 @@ const requireFamilyAccess = async (req, res, next) => {
   if (!familyId) {
     return res.status(400).json({ error: 'familyId is required' });
   }
-  // Verify user has access to this family
-  const { rows } = await pool.query('SELECT id FROM families WHERE id = $1 AND user_id = $2', [
-    familyId,
-    req.userId,
-  ]);
+  // Verify user is a member (owner or regular member) of this family
+  const { rows } = await pool.query(
+    'SELECT role FROM family_members WHERE family_id = $1 AND user_id = $2',
+    [familyId, req.userId]
+  );
   if (rows.length === 0) {
     return res.status(403).json({ error: 'Access denied' });
   }
   req.familyId = Number(familyId);
+  req.familyRole = rows[0].role;
   next();
 };
 

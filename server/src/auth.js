@@ -63,6 +63,11 @@ export async function signup(req, res) {
       'INSERT INTO families (user_id, name) VALUES ($1, $2) RETURNING id',
       [userId, `${email.split('@')[0]}'s Family`]
     );
+    await pool.query('INSERT INTO family_members (family_id, user_id, role) VALUES ($1, $2, $3)', [
+      familyRows[0].id,
+      userId,
+      'owner',
+    ]);
 
     const expiry = Date.now() + THIRTY_DAYS_MS;
     res.cookie(COOKIE_NAME, sign(`${userId}:${expiry}`), {
@@ -72,7 +77,10 @@ export async function signup(req, res) {
       maxAge: THIRTY_DAYS_MS,
     });
 
-    res.status(201).json({ user: { id: userId, email: email.toLowerCase() }, families: [{ id: familyRows[0].id, name: `${email.split('@')[0]}'s Family`, user_id: userId }] });
+    res.status(201).json({
+      user: { id: userId, email: email.toLowerCase() },
+      families: [{ id: familyRows[0].id, name: `${email.split('@')[0]}'s Family`, user_id: userId, role: 'owner' }],
+    });
   } catch (err) {
     if (err.code === '23505') {
       // unique constraint violation
@@ -103,9 +111,14 @@ export async function signin(req, res) {
     }
 
     // Get user's families
-    const { rows: familyRows } = await pool.query('SELECT id, name FROM families WHERE user_id = $1', [
-      user.id,
-    ]);
+    const { rows: familyRows } = await pool.query(
+      `SELECT families.id, families.name, families.user_id, family_members.role
+       FROM family_members
+       JOIN families ON families.id = family_members.family_id
+       WHERE family_members.user_id = $1
+       ORDER BY families.created_at DESC`,
+      [user.id]
+    );
 
     const expiry = Date.now() + THIRTY_DAYS_MS;
     res.cookie(COOKIE_NAME, sign(`${user.id}:${expiry}`), {
@@ -138,9 +151,14 @@ export async function authStatus(req, res) {
       return res.json({ required: true, authenticated: false });
     }
 
-    const { rows: familyRows } = await pool.query('SELECT id, name, user_id, created_at FROM families WHERE user_id = $1', [
-      userId,
-    ]);
+    const { rows: familyRows } = await pool.query(
+      `SELECT families.id, families.name, families.user_id, families.created_at, family_members.role
+       FROM family_members
+       JOIN families ON families.id = family_members.family_id
+       WHERE family_members.user_id = $1
+       ORDER BY families.created_at DESC`,
+      [userId]
+    );
 
     res.json({ required: true, authenticated: true, user: { id: userId, email: rows[0].email }, families: familyRows });
   } catch (err) {
