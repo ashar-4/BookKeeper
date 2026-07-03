@@ -207,20 +207,18 @@ export default function App() {
   if (checkingAuth) return null;
 
   if (!authenticated) {
+    const handleAuthSuccess = (result: { user: User; families: Family[] }) => {
+      setUser(result.user);
+      setFamilies(result.families);
+      setAuthenticated(true);
+      if (result.families.length === 1) {
+        setSelectedFamily(result.families[0]);
+      }
+    };
     return signinMode ? (
-      <Signin
-        onSuccess={() => {
-          setAuthenticated(true);
-        }}
-        onToggleMode={() => setSigninMode(false)}
-      />
+      <Signin onSuccess={handleAuthSuccess} onToggleMode={() => setSigninMode(false)} />
     ) : (
-      <Signup
-        onSuccess={() => {
-          setAuthenticated(true);
-        }}
-        onToggleMode={() => setSigninMode(true)}
-      />
+      <Signup onSuccess={handleAuthSuccess} onToggleMode={() => setSigninMode(true)} />
     );
   }
 

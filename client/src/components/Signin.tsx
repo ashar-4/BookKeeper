@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { api } from '../api';
+import type { Family, User } from '../types';
 
 interface Props {
-  onSuccess: () => void;
+  onSuccess: (result: { user: User; families: Family[] }) => void;
   onToggleMode: () => void;
 }
 
@@ -23,8 +24,8 @@ export function Signin({ onSuccess, onToggleMode }: Props) {
 
     setSubmitting(true);
     try {
-      await api.signin(email, password);
-      onSuccess();
+      const result = await api.signin(email, password);
+      onSuccess(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed');
     } finally {
