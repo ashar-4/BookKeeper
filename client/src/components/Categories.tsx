@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Category } from '../types';
 
 interface Props {
@@ -15,6 +15,23 @@ export function Categories({ categories, onCreate, onUpdateColor, onDelete }: Pr
   const [color, setColor] = useState(DEFAULT_COLOR);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const colorDebounceRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+
+  // Some browsers fire the color input's change event repeatedly while the
+  // picker is open, not just once on commit. Debounce so dragging around the
+  // picker sends a single request for the final color instead of a burst of
+  // requests that can resolve out of order.
+  const handleColorChange = (id: number, value: string) => {
+    const pending = colorDebounceRef.current.get(id);
+    if (pending) clearTimeout(pending);
+    colorDebounceRef.current.set(
+      id,
+      setTimeout(() => {
+        colorDebounceRef.current.delete(id);
+        onUpdateColor(id, value);
+      }, 300)
+    );
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +101,7 @@ export function Categories({ categories, onCreate, onUpdateColor, onDelete }: Pr
                 className="category-color-input"
                 value={category.color}
                 title="Change color"
-                onChange={(e) => onUpdateColor(category.id, e.target.value)}
+                onChange={(e) => handleColorChange(category.id, e.target.value)}
               />
               <span className="category-name">{category.name}</span>
             </div>

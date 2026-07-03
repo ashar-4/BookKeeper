@@ -220,8 +220,18 @@ export default function App() {
 
   const handleUpdateCategoryColor = async (id: number, color: string) => {
     if (!selectedFamily) return;
-    await api.updateCategoryColor(selectedFamily.id, id, color);
-    await loadCategories();
+    const previous = categories;
+    // Update immediately so the swatch reflects the pick without waiting on
+    // the network, then roll back and surface the error if the save fails —
+    // previously a failed save was silently swallowed and only became
+    // visible once you navigated away and the stale server color reloaded.
+    setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, color } : c)));
+    try {
+      await api.updateCategoryColor(selectedFamily.id, id, color);
+    } catch (err) {
+      setCategories(previous);
+      alert(err instanceof Error ? err.message : 'Failed to update category color');
+    }
   };
 
   if (checkingAuth) return null;
