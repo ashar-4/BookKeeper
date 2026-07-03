@@ -222,11 +222,15 @@ export default function App() {
     );
   }
 
-  if (!selectedFamily || families.length === 0) {
+  if (!selectedFamily) {
     return (
       <FamilySelector
         families={families}
         onSelect={setSelectedFamily}
+        onCreated={(family) => {
+          setFamilies((prev) => [family, ...prev]);
+          setSelectedFamily(family);
+        }}
         onLogout={() => {
           setAuthenticated(false);
           setUser(null);

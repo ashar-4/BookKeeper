@@ -37,6 +37,8 @@ export const api = {
   logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
 
   getFamilies: () => request<Family[]>('/api/families'),
+  createFamily: (name: string) =>
+    request<Family>('/api/families', { method: 'POST', body: JSON.stringify({ name }) }),
 
   getCategories: (familyId: number) => request<Category[]>(`/api/families/${familyId}/categories`),
   createCategory: (familyId: number, name: string, color: string) =>

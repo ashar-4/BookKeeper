@@ -219,6 +219,36 @@ header h1 {
   margin-top: 20px;
 }
 
+.create-family-toggle {
+  margin-top: 4px;
+}
+
+.create-family-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.create-family-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.create-family-form input {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1rem;
+}
+
 .family-name {
   margin: 4px 0 0;
   font-size: 0.85rem;
