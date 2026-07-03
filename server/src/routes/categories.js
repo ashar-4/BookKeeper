@@ -30,6 +30,21 @@ categoriesRouter.post('/', async (req, res) => {
   }
 });
 
+categoriesRouter.put('/:id', async (req, res) => {
+  const { color } = req.body;
+  if (!color || typeof color !== 'string') {
+    return res.status(400).json({ error: 'color is required' });
+  }
+  const { rows } = await pool.query(
+    'UPDATE categories SET color = $1 WHERE id = $2 AND family_id = $3 RETURNING *',
+    [color, req.params.id, req.familyId]
+  );
+  if (rows.length === 0) {
+    return res.status(404).json({ error: 'Category not found' });
+  }
+  res.json(rows[0]);
+});
+
 categoriesRouter.delete('/:id', async (req, res) => {
   await pool.query('DELETE FROM categories WHERE id = $1 AND family_id = $2', [
     req.params.id,

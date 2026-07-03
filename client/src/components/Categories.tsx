@@ -4,12 +4,13 @@ import type { Category } from '../types';
 interface Props {
   categories: Category[];
   onCreate: (name: string, color: string) => Promise<void>;
+  onUpdateColor: (id: number, color: string) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
 }
 
 const DEFAULT_COLOR = '#6b7280';
 
-export function Categories({ categories, onCreate, onDelete }: Props) {
+export function Categories({ categories, onCreate, onUpdateColor, onDelete }: Props) {
   const [name, setName] = useState('');
   const [color, setColor] = useState(DEFAULT_COLOR);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export function Categories({ categories, onCreate, onDelete }: Props) {
               disabled={submitting}
             />
           </label>
-          <label>
+          <label className="color-field">
             Color
             <input
               type="color"
@@ -78,7 +79,13 @@ export function Categories({ categories, onCreate, onDelete }: Props) {
         {categories.map((category) => (
           <div key={category.id} className="category-row">
             <div className="category-info">
-              <div className="category-color" style={{ backgroundColor: category.color }} />
+              <input
+                type="color"
+                className="category-color-input"
+                value={category.color}
+                title="Change color"
+                onChange={(e) => onUpdateColor(category.id, e.target.value)}
+              />
               <span className="category-name">{category.name}</span>
             </div>
             <button type="button" className="link danger" onClick={() => handleDelete(category.id)}>

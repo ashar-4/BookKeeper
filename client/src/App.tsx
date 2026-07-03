@@ -218,6 +218,12 @@ export default function App() {
     await Promise.all([loadCategories(), loadBudgets()]);
   };
 
+  const handleUpdateCategoryColor = async (id: number, color: string) => {
+    if (!selectedFamily) return;
+    await api.updateCategoryColor(selectedFamily.id, id, color);
+    await loadCategories();
+  };
+
   if (checkingAuth) return null;
 
   if (!authenticated) {
@@ -404,7 +410,12 @@ export default function App() {
           ))}
 
         {activeTab === 'categories' && (
-          <Categories categories={categories} onCreate={handleCreateCategory} onDelete={handleDeleteCategory} />
+          <Categories
+            categories={categories}
+            onCreate={handleCreateCategory}
+            onUpdateColor={handleUpdateCategoryColor}
+            onDelete={handleDeleteCategory}
+          />
         )}
 
         {activeTab === 'members' && user && (
