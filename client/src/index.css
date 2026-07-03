@@ -423,6 +423,12 @@ header h1 {
   color: var(--text-secondary);
 }
 
+.account-email {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+}
+
 main {
   display: flex;
   flex-direction: column;
@@ -931,10 +937,24 @@ tbody tr:hover {
 }
 
 .recurring-page,
-.budgets-page {
+.budgets-page,
+.categories-page {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.categories-page .category-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.categories-page .category-list h2 {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
 .recurring-list h2,
