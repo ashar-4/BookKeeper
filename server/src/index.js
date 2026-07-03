@@ -68,6 +68,13 @@ if (process.env.NODE_ENV === 'production') {
   app.get(/^(?!\/api).*/, (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
 }
 
+// Express 4 doesn't catch rejected promises from async route handlers, and Node
+// terminates the process on an unhandled rejection by default — turning one bad
+// query into a full outage. Log it and let the single request fail instead.
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled rejection in request handler:', err);
+});
+
 await initDb();
 await processDueRecurringExpenses();
 
