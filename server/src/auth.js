@@ -58,17 +58,6 @@ export async function signup(req, res) {
     );
     const userId = userRows[0].id;
 
-    // Create a default family for the user
-    const { rows: familyRows } = await pool.query(
-      'INSERT INTO families (user_id, name) VALUES ($1, $2) RETURNING id',
-      [userId, `${email.split('@')[0]}'s Family`]
-    );
-    await pool.query('INSERT INTO family_members (family_id, user_id, role) VALUES ($1, $2, $3)', [
-      familyRows[0].id,
-      userId,
-      'owner',
-    ]);
-
     const expiry = Date.now() + THIRTY_DAYS_MS;
     res.cookie(COOKIE_NAME, sign(`${userId}:${expiry}`), {
       httpOnly: true,
@@ -77,9 +66,11 @@ export async function signup(req, res) {
       maxAge: THIRTY_DAYS_MS,
     });
 
+    // No family is created here — the user picks "Create New Family" or
+    // "Join with Invite Code" from the family selector screen next.
     res.status(201).json({
       user: { id: userId, email: email.toLowerCase() },
-      families: [{ id: familyRows[0].id, name: `${email.split('@')[0]}'s Family`, user_id: userId, role: 'owner' }],
+      families: [],
     });
   } catch (err) {
     if (err.code === '23505') {
