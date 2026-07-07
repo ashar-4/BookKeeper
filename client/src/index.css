@@ -423,6 +423,12 @@ header h1 {
   color: var(--text-secondary);
 }
 
+.account-email {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+}
+
 main {
   display: flex;
   flex-direction: column;
@@ -493,6 +499,37 @@ input[type='date']::-webkit-calendar-picker-indicator,
 input[type='month']::-webkit-calendar-picker-indicator {
   filter: invert(0.8);
   cursor: pointer;
+}
+
+/* The global input padding above squashes a color input's swatch down to an
+   unclickable sliver — give it its own box model instead of inheriting that. */
+input[type='color'] {
+  width: 44px;
+  height: 38px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type='color']::-webkit-color-swatch {
+  border: none;
+  border-radius: 5px;
+}
+
+.color-field {
+  flex: 0 0 auto !important;
+}
+
+.category-color-input {
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px !important;
+  flex-shrink: 0;
 }
 
 .form-actions {
@@ -931,10 +968,24 @@ tbody tr:hover {
 }
 
 .recurring-page,
-.budgets-page {
+.budgets-page,
+.categories-page {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.categories-page .category-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.categories-page .category-list h2 {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
 .recurring-list h2,

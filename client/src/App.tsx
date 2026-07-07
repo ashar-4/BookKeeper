@@ -9,6 +9,7 @@ import { TopCategories } from './components/TopCategories';
 import { SpendingTrends } from './components/SpendingTrends';
 import { RecurringExpenses } from './components/RecurringExpenses';
 import { Budgets } from './components/Budgets';
+import { Categories } from './components/Categories';
 import { Signup } from './components/Signup';
 import { Signin } from './components/Signin';
 import { FamilySelector } from './components/FamilySelector';
@@ -16,7 +17,7 @@ import { FamilyMembers } from './components/FamilyMembers';
 import { Filters, type PeriodType } from './components/Filters';
 import { formatCurrency, formatPeriodLabel } from './lib/format';
 
-type Tab = 'add' | 'charts' | 'expenses' | 'recurring' | 'budgets' | 'members';
+type Tab = 'add' | 'charts' | 'expenses' | 'recurring' | 'budgets' | 'categories' | 'members';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'add', label: 'Add Expense' },
@@ -24,6 +25,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'expenses', label: 'All Expenses' },
   { id: 'recurring', label: 'Recurring' },
   { id: 'budgets', label: 'Budgets' },
+  { id: 'categories', label: 'Categories' },
   { id: 'members', label: 'Members' },
 ];
 
@@ -204,6 +206,34 @@ export default function App() {
     await loadBudgets();
   };
 
+  const handleCreateCategory = async (name: string, color: string) => {
+    if (!selectedFamily) return;
+    await api.createCategory(selectedFamily.id, name, color);
+    await loadCategories();
+  };
+
+  const handleDeleteCategory = async (id: number) => {
+    if (!selectedFamily) return;
+    await api.deleteCategory(selectedFamily.id, id);
+    await Promise.all([loadCategories(), loadBudgets()]);
+  };
+
+  const handleUpdateCategoryColor = async (id: number, color: string) => {
+    if (!selectedFamily) return;
+    const previous = categories;
+    // Update immediately so the swatch reflects the pick without waiting on
+    // the network, then roll back and surface the error if the save fails —
+    // previously a failed save was silently swallowed and only became
+    // visible once you navigated away and the stale server color reloaded.
+    setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, color } : c)));
+    try {
+      await api.updateCategoryColor(selectedFamily.id, id, color);
+    } catch (err) {
+      setCategories(previous);
+      alert(err instanceof Error ? err.message : 'Failed to update category color');
+    }
+  };
+
   if (checkingAuth) return null;
 
   if (!authenticated) {
@@ -259,17 +289,16 @@ export default function App() {
         <div>
           <h1>Expense Tracker</h1>
           {selectedFamily && <p className="family-name">{selectedFamily.name}</p>}
+          {user && <p className="account-email">{user.email}</p>}
         </div>
         <div className="header-actions">
-          {families.length > 1 && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setSelectedFamily(null)}
-            >
-              Switch Family
-            </button>
-          )}
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setSelectedFamily(null)}
+          >
+            Families
+          </button>
           <button
             type="button"
             className="theme-toggle secondary"
@@ -389,6 +418,15 @@ export default function App() {
               onDeleteBudget={handleDeleteBudget}
             />
           ))}
+
+        {activeTab === 'categories' && (
+          <Categories
+            categories={categories}
+            onCreate={handleCreateCategory}
+            onUpdateColor={handleUpdateCategoryColor}
+            onDelete={handleDeleteCategory}
+          />
+        )}
 
         {activeTab === 'members' && user && (
           <FamilyMembers family={selectedFamily} currentUserId={user.id} />
