@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { processDueRecurringExpenses } from '../recurringProcessor.js';
+import { syncFamilySheet } from '../googleSheets.js';
 
 export const expensesRouter = Router();
 
@@ -12,6 +13,12 @@ const withCategory = `
 
 expensesRouter.get('/', async (req, res) => {
   await processDueRecurringExpenses();
+  try {
+    await syncFamilySheet(req.familyId);
+  } catch (err) {
+    // Don't let a Google API hiccup break loading the expense list.
+    console.error('Google Sheet sync failed:', err.message);
+  }
 
   const { category_id, month } = req.query;
   const clauses = ['expenses.family_id = $1'];

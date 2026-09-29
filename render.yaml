@@ -15,3 +15,7 @@ services:
         sync: false
       - key: SESSION_SECRET
         sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_EMAIL
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
+        sync: false

@@ -317,6 +317,12 @@ header h1 {
   font-weight: 500;
 }
 
+.hint {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin: 0 0 12px;
+}
+
 .member-actions {
   display: flex;
   align-items: center;

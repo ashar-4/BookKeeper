@@ -391,7 +391,13 @@ export default function App() {
           ))}
 
         {activeTab === 'members' && user && (
-          <FamilyMembers family={selectedFamily} currentUserId={user.id} />
+          <FamilyMembers
+            family={selectedFamily}
+            currentUserId={user.id}
+            onSheetSynced={async () => {
+              await Promise.all([loadExpenses(), loadBudgets()]);
+            }}
+          />
         )}
       </main>
     </div>

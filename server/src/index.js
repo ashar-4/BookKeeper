@@ -9,6 +9,7 @@ import { recurringRouter } from './routes/recurring.js';
 import { budgetsRouter } from './routes/budgets.js';
 import { familiesRouter } from './routes/families.js';
 import { invitesRouter, familyInvitesRouter } from './routes/invites.js';
+import { sheetSyncRouter } from './routes/sheetSync.js';
 import { requireAuth, signup, signin, logout, authStatus } from './auth.js';
 import { processDueRecurringExpenses } from './recurringProcessor.js';
 
@@ -61,6 +62,7 @@ app.use('/api/families/:familyId/expenses', requireAuth, requireFamilyAccess, ex
 app.use('/api/families/:familyId/categories', requireAuth, requireFamilyAccess, categoriesRouter);
 app.use('/api/families/:familyId/recurring', requireAuth, requireFamilyAccess, recurringRouter);
 app.use('/api/families/:familyId/budgets', requireAuth, requireFamilyAccess, budgetsRouter);
+app.use('/api/families/:familyId/sheet-sync', requireAuth, requireFamilyAccess, sheetSyncRouter);
 
 if (process.env.NODE_ENV === 'production') {
   const clientDist = path.join(__dirname, '..', 'public');

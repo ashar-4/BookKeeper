@@ -94,6 +94,15 @@ export async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       UNIQUE(family_id, category_id)
     );
+
+    CREATE TABLE IF NOT EXISTS google_sheet_configs (
+      family_id INTEGER PRIMARY KEY REFERENCES families(id) ON DELETE CASCADE,
+      sheet_id TEXT NOT NULL,
+      sheet_range TEXT NOT NULL DEFAULT 'Form Responses 1',
+      last_synced_row INTEGER NOT NULL DEFAULT 1,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
   `);
 
   // Backfill family_members for families created before the roles/invites feature existed.

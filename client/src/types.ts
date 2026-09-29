@@ -93,6 +93,13 @@ export interface RecurringExpenseInput {
   notes: string;
 }
 
+export interface SheetSyncConfig {
+  sheet_id: string;
+  sheet_range: string;
+  last_synced_row: number;
+  updated_at: string;
+}
+
 export interface Budget {
   id: number;
   category_id: number;

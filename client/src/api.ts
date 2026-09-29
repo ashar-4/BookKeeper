@@ -1,4 +1,4 @@
-import type { Budget, Category, Expense, ExpenseInput, Family, FamilyInvite, FamilyMember, PendingInvite, RecurringExpense, RecurringExpenseInput, User } from './types';
+import type { Budget, Category, Expense, ExpenseInput, Family, FamilyInvite, FamilyMember, PendingInvite, RecurringExpense, RecurringExpenseInput, SheetSyncConfig, User } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -85,4 +85,13 @@ export const api = {
   setBudget: (familyId: number, category_id: number, monthly_limit: number) =>
     request<Budget>(`/api/families/${familyId}/budgets`, { method: 'POST', body: JSON.stringify({ category_id, monthly_limit }) }),
   deleteBudget: (familyId: number, id: number) => request<void>(`/api/families/${familyId}/budgets/${id}`, { method: 'DELETE' }),
+
+  getSheetSync: (familyId: number) => request<SheetSyncConfig | null>(`/api/families/${familyId}/sheet-sync`),
+  saveSheetSync: (familyId: number, sheet_url: string, sheet_range?: string) =>
+    request<SheetSyncConfig>(`/api/families/${familyId}/sheet-sync`, {
+      method: 'PUT',
+      body: JSON.stringify({ sheet_url, sheet_range }),
+    }),
+  deleteSheetSync: (familyId: number) => request<void>(`/api/families/${familyId}/sheet-sync`, { method: 'DELETE' }),
+  syncSheetNow: (familyId: number) => request<{ imported: number }>(`/api/families/${familyId}/sheet-sync/sync`, { method: 'POST' }),
 };
