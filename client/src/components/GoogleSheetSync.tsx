@@ -4,10 +4,11 @@ import type { SheetSyncConfig } from '../types';
 
 interface Props {
   familyId: number;
+  isOwner: boolean;
   onSynced?: () => void | Promise<void>;
 }
 
-export function GoogleSheetSync({ familyId, onSynced }: Props) {
+export function GoogleSheetSync({ familyId, isOwner, onSynced }: Props) {
   const [config, setConfig] = useState<SheetSyncConfig | null>(null);
   const [sheetUrl, setSheetUrl] = useState('');
   const [sheetRange, setSheetRange] = useState('');
@@ -102,12 +103,14 @@ export function GoogleSheetSync({ familyId, onSynced }: Props) {
             <button type="button" onClick={handleSyncNow} disabled={syncing}>
               {syncing ? 'Syncing...' : 'Sync Now'}
             </button>
-            <button type="button" className="danger" onClick={handleDisconnect}>
-              Disconnect
-            </button>
+            {isOwner && (
+              <button type="button" className="danger" onClick={handleDisconnect}>
+                Disconnect
+              </button>
+            )}
           </div>
         </div>
-      ) : (
+      ) : isOwner ? (
         <form onSubmit={handleSave} className="invite-form">
           <label>
             Google Sheet URL or ID
@@ -134,6 +137,8 @@ export function GoogleSheetSync({ familyId, onSynced }: Props) {
             {saving ? 'Connecting...' : 'Connect'}
           </button>
         </form>
+      ) : (
+        <p className="hint">Ask the family owner to connect a Google Sheet.</p>
       )}
     </div>
   );

@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import type { Family, FamilyInvite, FamilyMember } from '../types';
-import { GoogleSheetSync } from './GoogleSheetSync';
 
 interface Props {
   family: Family;
   currentUserId: number;
-  onSheetSynced?: () => void | Promise<void>;
 }
 
-export function FamilyMembers({ family, currentUserId, onSheetSynced }: Props) {
+export function FamilyMembers({ family, currentUserId }: Props) {
   const [members, setMembers] = useState<FamilyMember[]>([]);
   const [invites, setInvites] = useState<FamilyInvite[]>([]);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -165,8 +163,6 @@ export function FamilyMembers({ family, currentUserId, onSheetSynced }: Props) {
                 ))}
             </div>
           )}
-
-          <GoogleSheetSync familyId={family.id} onSynced={onSheetSynced} />
         </>
       )}
     </div>

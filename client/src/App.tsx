@@ -13,10 +13,11 @@ import { Signup } from './components/Signup';
 import { Signin } from './components/Signin';
 import { FamilySelector } from './components/FamilySelector';
 import { FamilyMembers } from './components/FamilyMembers';
+import { GoogleSheetSync } from './components/GoogleSheetSync';
 import { Filters, type PeriodType } from './components/Filters';
 import { formatCurrency, formatPeriodLabel } from './lib/format';
 
-type Tab = 'add' | 'charts' | 'expenses' | 'recurring' | 'budgets' | 'members';
+type Tab = 'add' | 'charts' | 'expenses' | 'recurring' | 'budgets' | 'sheetSync' | 'members';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'add', label: 'Add Expense' },
@@ -24,6 +25,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'expenses', label: 'All Expenses' },
   { id: 'recurring', label: 'Recurring' },
   { id: 'budgets', label: 'Budgets' },
+  { id: 'sheetSync', label: 'Sheet Sync' },
   { id: 'members', label: 'Members' },
 ];
 
@@ -412,14 +414,18 @@ export default function App() {
             />
           ))}
 
-        {activeTab === 'members' && user && (
-          <FamilyMembers
-            family={selectedFamily}
-            currentUserId={user.id}
-            onSheetSynced={async () => {
+        {activeTab === 'sheetSync' && (
+          <GoogleSheetSync
+            familyId={selectedFamily.id}
+            isOwner={selectedFamily.role === 'owner'}
+            onSynced={async () => {
               await Promise.all([loadExpenses(), loadBudgets()]);
             }}
           />
+        )}
+
+        {activeTab === 'members' && user && (
+          <FamilyMembers family={selectedFamily} currentUserId={user.id} />
         )}
       </main>
     </div>
