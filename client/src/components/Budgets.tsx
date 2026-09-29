@@ -1,6 +1,21 @@
 import { useState } from 'react';
 import type { Budget, Category } from '../types';
+import { Plus, Trash2 } from 'lucide-react';
 import { formatCurrency } from '../lib/format';
+import { cn } from '../lib/utils';
+import { Card, CardContent, CardFooter, CardHeader } from './ui/card';
+import { Field } from './ui/field';
+import { Input, Select } from './ui/input';
+import { Button } from './ui/button';
+import { Alert, EmptyState } from './ui/alert';
+import { ColorDot } from './ui/badge';
+import { SectionTitle } from './ui/misc';
+
+const STATUS_STYLES = {
+  ok: { bar: 'bg-success', text: 'text-muted-foreground' },
+  warning: { bar: 'bg-warning', text: 'text-warning' },
+  over: { bar: 'bg-destructive', text: 'text-destructive' },
+} as const;
 
 interface Props {
   categories: Category[];
@@ -81,126 +96,156 @@ export function Budgets({
   };
 
   return (
-    <div className="budgets-page">
-      <form className="expense-form" onSubmit={handleCreateCategory}>
-        <h2>Categories</h2>
-        {categoryError && <div className="error">{categoryError}</div>}
-        <div className="form-row">
-          <label>
-            Name
-            <input
-              type="text"
-              value={newCategoryName}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              placeholder="e.g. Food"
-              disabled={creatingCategory}
-            />
-          </label>
-          <label>
-            Color
-            <input
-              type="color"
-              value={newCategoryColor}
-              onChange={(e) => setNewCategoryColor(e.target.value)}
-              disabled={creatingCategory}
-            />
-          </label>
-        </div>
-        <div className="form-actions">
-          <button type="submit" disabled={creatingCategory}>
-            {creatingCategory ? 'Adding...' : 'Add Category'}
-          </button>
-        </div>
-        {categories.length > 0 && (
-          <div className="budgets-list">
-            {categories.map((c) => (
-              <div key={c.id} className="budget-row">
-                <div className="category-info">
-                  <input
-                    type="color"
-                    className="category-color-input"
-                    value={c.color}
-                    onChange={(e) => onUpdateCategoryColor(c.id, e.target.value)}
-                    title="Change color"
-                  />
-                  <span className="category-name">{c.name}</span>
-                </div>
-                <button type="button" className="link danger" onClick={() => onDeleteCategory(c.id)}>
-                  Remove
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </form>
-
-      <form className="expense-form" onSubmit={handleSubmit}>
-        <h2>Set Monthly Budget</h2>
-        {error && <div className="error">{error}</div>}
-        <div className="form-row">
-          <label>
-            Category
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : '')}>
-              <option value="">Select category</option>
-              {availableCategories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Monthly Limit
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={limit}
-              onChange={(e) => setLimit(e.target.value)}
-              placeholder="₹0.00"
-            />
-          </label>
-        </div>
-        <div className="form-actions">
-          <button type="submit" disabled={submitting}>
-            Set Budget
-          </button>
-        </div>
-      </form>
-
-      <div className="budgets-list">
-        <h2>Budget Progress (This Month)</h2>
-        {budgets.length === 0 && <p className="empty-state">No budgets set up yet.</p>}
-        {budgets.map((budget) => {
-          const percentage = budget.monthly_limit > 0 ? (budget.spent / budget.monthly_limit) * 100 : 0;
-          const status = percentage >= 100 ? 'over' : percentage >= 80 ? 'warning' : 'ok';
-          return (
-            <div key={budget.id} className="budget-row">
-              <div className="budget-header">
-                <div className="category-info">
-                  <div className="category-color" style={{ backgroundColor: budget.category_color }} />
-                  <span className="category-name">{budget.category_name}</span>
-                </div>
-                <div className="budget-amounts">
-                  <span>
-                    {formatCurrency(budget.spent)} / {formatCurrency(budget.monthly_limit)}
-                  </span>
-                  <button type="button" className="link danger" onClick={() => onDeleteBudget(budget.id)}>
-                    Remove
-                  </button>
-                </div>
-              </div>
-              <div className="budget-bar-track">
-                <div
-                  className={`budget-bar-fill budget-bar-${status}`}
-                  style={{ width: `${Math.min(percentage, 100)}%` }}
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+        <Card>
+          <CardHeader title="Categories" description="Organise expenses and colour-code your charts." />
+          <CardContent className="flex flex-col gap-3">
+            {categoryError && <Alert>{categoryError}</Alert>}
+            <form onSubmit={handleCreateCategory} className="flex gap-2">
+              <label
+                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input transition-colors hover:border-[var(--highlight)]"
+                title="Pick a color"
+              >
+                <input
+                  type="color"
+                  className="color-swatch size-4"
+                  value={newCategoryColor}
+                  onChange={(e) => setNewCategoryColor(e.target.value)}
+                  disabled={creatingCategory}
+                  aria-label="New category color"
                 />
+              </label>
+              <Input
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="New category, e.g. Food"
+                disabled={creatingCategory}
+                aria-label="New category name"
+              />
+              <Button type="submit" variant="outline" disabled={creatingCategory}>
+                <Plus />
+                {creatingCategory ? 'Adding…' : 'Add'}
+              </Button>
+            </form>
+            {categories.length > 0 && (
+              <div className="-mx-1 flex max-h-72 flex-col overflow-y-auto">
+                {categories.map((c) => (
+                  <div
+                    key={c.id}
+                    className="group flex items-center justify-between gap-2 rounded-md px-1 py-1 transition-colors hover:bg-accent/60"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <input
+                        type="color"
+                        className="color-swatch size-4 shrink-0"
+                        value={c.color}
+                        onChange={(e) => onUpdateCategoryColor(c.id, e.target.value)}
+                        title="Change color"
+                        aria-label={`Change ${c.name} color`}
+                      />
+                      <span className="truncate text-[13px]">{c.name}</span>
+                    </div>
+                    <Button
+                      variant="ghost-destructive"
+                      size="icon"
+                      className="size-7 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                      onClick={() => onDeleteCategory(c.id)}
+                      aria-label={`Remove ${c.name}`}
+                      title="Remove"
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                ))}
               </div>
-              <div className={`budget-percentage budget-percentage-${status}`}>{Math.round(percentage)}% used</div>
-            </div>
-          );
-        })}
+            )}
+          </CardContent>
+        </Card>
+
+        <Card as="form" onSubmit={handleSubmit}>
+          <CardHeader title="Set monthly budget" description="Get warned as a category approaches its limit." />
+          <CardContent className="flex flex-col gap-4">
+            {error && <Alert>{error}</Alert>}
+            <Field label="Category">
+              <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : '')}>
+                <option value="">Select category</option>
+                {availableCategories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Monthly limit">
+              <Input
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="0"
+                value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+                placeholder="₹0.00"
+                className="font-mono"
+              />
+            </Field>
+          </CardContent>
+          <CardFooter className="justify-end">
+            <Button type="submit" disabled={submitting}>
+              Set budget
+            </Button>
+          </CardFooter>
+        </Card>
       </div>
+
+      <section className="flex flex-col gap-3">
+        <SectionTitle count={budgets.length}>Budget progress · this month</SectionTitle>
+        {budgets.length === 0 ? (
+          <EmptyState>No budgets set up yet.</EmptyState>
+        ) : (
+          <Card className="divide-y divide-border">
+            {budgets.map((budget) => {
+              const percentage = budget.monthly_limit > 0 ? (budget.spent / budget.monthly_limit) * 100 : 0;
+              const status = percentage >= 100 ? 'over' : percentage >= 80 ? 'warning' : 'ok';
+              return (
+                <div key={budget.id} className="group flex flex-col gap-2.5 px-4 py-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <ColorDot color={budget.category_color} />
+                      <span className="truncate text-[13px] font-medium">{budget.category_name}</span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="font-mono text-[13px] tabular-nums">
+                        {formatCurrency(budget.spent)}
+                        <span className="text-subtle-foreground"> / {formatCurrency(budget.monthly_limit)}</span>
+                      </span>
+                      <Button
+                        variant="ghost-destructive"
+                        size="icon"
+                        className="size-7 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                        onClick={() => onDeleteBudget(budget.id)}
+                        aria-label="Remove budget"
+                        title="Remove budget"
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className={cn('h-full rounded-full transition-[width] duration-300', STATUS_STYLES[status].bar)}
+                      style={{ width: `${Math.min(percentage, 100)}%` }}
+                    />
+                  </div>
+                  <div className={cn('font-mono text-xs tabular-nums', STATUS_STYLES[status].text)}>
+                    {Math.round(percentage)}% used
+                  </div>
+                </div>
+              );
+            })}
+          </Card>
+        )}
+      </section>
     </div>
   );
 }

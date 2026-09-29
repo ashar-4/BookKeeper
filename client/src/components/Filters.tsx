@@ -1,4 +1,10 @@
+import { Search, X } from 'lucide-react';
 import type { Category } from '../types';
+import { cn } from '../lib/utils';
+import { Card } from './ui/card';
+import { Field } from './ui/field';
+import { Input, Select } from './ui/input';
+import { Button } from './ui/button';
 
 export type PeriodType = 'all' | 'day' | 'month' | 'year';
 
@@ -64,31 +70,40 @@ export function Filters({
   const [monthYearPart, monthMonthPart] = periodValue.split('-');
 
   return (
-    <section className="filters">
-      <div className="period-toggle">
-        {PERIOD_OPTIONS.map((opt) => (
-          <button
-            key={opt.type}
-            type="button"
-            className={periodType === opt.type ? 'period-btn active' : 'period-btn'}
-            onClick={() => handlePeriodTypeChange(opt.type)}
-          >
-            {opt.label}
-          </button>
-        ))}
+    <Card as="section" className="flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-end">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium text-muted-foreground">Period</span>
+        <div className="flex h-8 rounded-md border border-input bg-muted/60 p-0.5 dark:bg-white/[0.02]">
+          {PERIOD_OPTIONS.map((opt) => {
+            const active = periodType === opt.type;
+            return (
+              <button
+                key={opt.type}
+                type="button"
+                onClick={() => handlePeriodTypeChange(opt.type)}
+                className={cn(
+                  'flex-1 cursor-pointer rounded-[5px] px-2.5 text-xs font-medium whitespace-nowrap transition-all',
+                  active
+                    ? 'bg-background text-foreground shadow-[0_0_0_1px_var(--input),0_1px_2px_rgba(0,0,0,0.1)] dark:bg-accent'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {periodType === 'day' && (
-        <label>
-          Date
-          <input type="date" value={periodValue} onChange={(e) => onPeriodChange('day', e.target.value)} />
-        </label>
+        <Field label="Date" className="sm:max-w-40">
+          <Input type="date" value={periodValue} onChange={(e) => onPeriodChange('day', e.target.value)} />
+        </Field>
       )}
       {periodType === 'month' && (
         <>
-          <label>
-            Month
-            <select
+          <Field label="Month" className="sm:max-w-36">
+            <Select
               value={monthMonthPart}
               onChange={(e) => onPeriodChange('month', `${monthYearPart}-${e.target.value}`)}
             >
@@ -100,11 +115,10 @@ export function Filters({
                   </option>
                 );
               })}
-            </select>
-          </label>
-          <label>
-            Year
-            <select
+            </Select>
+          </Field>
+          <Field label="Year" className="sm:max-w-28">
+            <Select
               value={monthYearPart}
               onChange={(e) => onPeriodChange('month', `${e.target.value}-${monthMonthPart}`)}
             >
@@ -113,61 +127,61 @@ export function Filters({
                   {y}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
         </>
       )}
       {periodType === 'year' && (
-        <label>
-          Year
-          <select value={periodValue} onChange={(e) => onPeriodChange('year', e.target.value)}>
+        <Field label="Year" className="sm:max-w-28">
+          <Select value={periodValue} onChange={(e) => onPeriodChange('year', e.target.value)}>
             {availableYears.map((y) => (
               <option key={y} value={y}>
                 {y}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </Field>
       )}
 
-      <label>
-        Search
-        <input
-          type="text"
-          placeholder="Search by description or notes"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-        />
-      </label>
+      <Field label="Search" className="sm:min-w-48">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-subtle-foreground" />
+          <Input
+            placeholder="Description or notes"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="pl-8"
+          />
+        </div>
+      </Field>
 
-      <label>
-        Category
-        <select
+      <Field label="Category" className="sm:max-w-44">
+        <Select
           value={categoryFilter ?? ''}
           onChange={(e) => onCategoryFilterChange(e.target.value ? Number(e.target.value) : null)}
         >
-          <option value="">All</option>
+          <option value="">All categories</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
 
       {hasActiveFilters && (
-        <button
-          type="button"
-          className="secondary"
+        <Button
+          variant="ghost"
           onClick={() => {
             onCategoryFilterChange(null);
             onPeriodChange('all', '');
             onSearchChange('');
           }}
         >
-          Clear filters
-        </button>
+          <X />
+          Clear
+        </Button>
       )}
-    </section>
+    </Card>
   );
 }

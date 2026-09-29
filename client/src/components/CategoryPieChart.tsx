@@ -3,6 +3,7 @@ import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recha
 import type { Expense } from '../types';
 import { formatCurrency } from '../lib/format';
 import { legendStyle, tooltipStyle } from '../lib/chartTheme';
+import { EmptyState } from './ui/alert';
 
 interface Props {
   expenses: Expense[];
@@ -25,13 +26,23 @@ export function CategoryPieChart({ expenses }: Props) {
   }, [expenses]);
 
   if (data.length === 0) {
-    return <p className="empty-state">No data for this selection yet.</p>;
+    return <EmptyState>No data for this selection yet.</EmptyState>;
   }
 
   return (
     <ResponsiveContainer width="100%" height={260}>
       <PieChart>
-        <Pie data={data} dataKey="total" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
+        <Pie
+          data={data}
+          dataKey="total"
+          nameKey="name"
+          innerRadius={62}
+          outerRadius={90}
+          paddingAngle={2}
+          cornerRadius={3}
+          stroke="var(--card)"
+          strokeWidth={2}
+        >
           {data.map((entry) => (
             <Cell key={entry.name} fill={entry.color} />
           ))}

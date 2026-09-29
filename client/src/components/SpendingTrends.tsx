@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import type { Expense } from '../types';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { formatCurrency } from '../lib/format';
+import { cn } from '../lib/utils';
+import { Card } from './ui/card';
 
 interface Props {
   expenses: Expense[];
@@ -34,32 +37,45 @@ export function SpendingTrends({ expenses }: Props) {
     return { currentTotal, previousTotal, changePercent, sixMonthAvg: sixMonthSum / 6 };
   }, [expenses]);
 
-  const trendClass = changePercent === null ? '' : changePercent > 0 ? 'trend-up' : changePercent < 0 ? 'trend-down' : '';
-  const arrow = changePercent === null || changePercent === 0 ? '' : changePercent > 0 ? '↑' : '↓';
+  const trendClass =
+    changePercent === null || changePercent === 0
+      ? 'text-foreground'
+      : changePercent > 0
+        ? 'text-destructive'
+        : 'text-success';
+  const TrendIcon = changePercent === null || changePercent === 0 ? null : changePercent > 0 ? ArrowUpRight : ArrowDownRight;
+
+  const stats = [
+    { label: 'This month', value: formatCurrency(currentTotal) },
+    { label: 'Last month', value: formatCurrency(previousTotal) },
+    {
+      label: 'vs last month',
+      value: (
+        <span className={cn('inline-flex items-center gap-0.5', trendClass)}>
+          {TrendIcon && <TrendIcon className="size-4" />}
+          {changePercent === null ? '—' : `${Math.abs(changePercent)}%`}
+        </span>
+      ),
+    },
+    { label: '6-month avg', value: formatCurrency(sixMonthAvg) },
+  ];
 
   return (
-    <div className="spending-trends">
-      <h3>Spending Trends</h3>
-      <div className="trend-stats">
-        <div className="trend-stat">
-          <span className="trend-label">This Month</span>
-          <span className="trend-value">{formatCurrency(currentTotal)}</span>
+    <Card className="grid grid-cols-2 overflow-hidden md:col-span-2 md:grid-cols-4">
+      {stats.map((stat, i) => (
+        <div
+          key={stat.label}
+          className={cn(
+            'flex flex-col gap-1.5 border-border px-5 py-4',
+            i % 2 === 1 && 'border-l',
+            i >= 2 && 'border-t md:border-t-0',
+            i === 2 && 'md:border-l'
+          )}
+        >
+          <span className="text-xs text-muted-foreground">{stat.label}</span>
+          <span className="font-mono text-lg font-medium tracking-tight tabular-nums">{stat.value}</span>
         </div>
-        <div className="trend-stat">
-          <span className="trend-label">Last Month</span>
-          <span className="trend-value">{formatCurrency(previousTotal)}</span>
-        </div>
-        <div className="trend-stat">
-          <span className="trend-label">vs Last Month</span>
-          <span className={`trend-value ${trendClass}`}>
-            {changePercent === null ? '—' : `${arrow} ${Math.abs(changePercent)}%`}
-          </span>
-        </div>
-        <div className="trend-stat">
-          <span className="trend-label">6-Month Avg</span>
-          <span className="trend-value">{formatCurrency(sixMonthAvg)}</span>
-        </div>
-      </div>
-    </div>
+      ))}
+    </Card>
   );
 }

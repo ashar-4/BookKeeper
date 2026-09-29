@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import type { Category, RecurringExpense, RecurringExpenseInput, RecurringFrequency } from '../types';
+import { Pause, Play, Trash2 } from 'lucide-react';
 import { formatCurrency } from '../lib/format';
+import { cn } from '../lib/utils';
+import { Card, CardContent, CardFooter, CardHeader } from './ui/card';
+import { Field, FieldRow } from './ui/field';
+import { Input, Select } from './ui/input';
+import { Button } from './ui/button';
+import { Alert, EmptyState } from './ui/alert';
+import { Badge, CategoryBadge } from './ui/badge';
+import { SectionTitle } from './ui/misc';
 
 interface Props {
   categories: Category[];
@@ -67,116 +76,127 @@ export function RecurringExpenses({ categories, recurring, onCreate, onToggleAct
   };
 
   return (
-    <div className="recurring-page">
-      <form className="expense-form" onSubmit={handleSubmit}>
-        <h2>Add Recurring Expense</h2>
-        {error && <div className="error">{error}</div>}
-        <div className="form-row">
-          <label>
-            Description
-            <input
-              type="text"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="e.g. Rent, Wifi"
-            />
-          </label>
-          <label>
-            Amount
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={form.amount || ''}
-              onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
-              placeholder="₹0.00"
-            />
-          </label>
-        </div>
-        <div className="form-row">
-          <label>
-            Category
-            <select
-              value={form.category_id ?? ''}
-              onChange={(e) => setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : null })}
-            >
-              <option value="">None</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Frequency
-            <select
-              value={form.frequency}
-              onChange={(e) => setForm({ ...form, frequency: e.target.value as RecurringFrequency })}
-            >
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-            </select>
-          </label>
-        </div>
-        <div className="form-row">
-          <label>
-            Start Date
-            <input
-              type="date"
-              value={form.start_date}
-              onChange={(e) => setForm({ ...form, start_date: e.target.value })}
-            />
-          </label>
-          <label>
-            Notes
-            <input
-              type="text"
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Optional"
-            />
-          </label>
-        </div>
-        <div className="form-actions">
-          <button type="submit" disabled={submitting}>
-            Add Recurring Expense
-          </button>
-        </div>
-      </form>
+    <div className="flex flex-col gap-5">
+      <Card as="form" onSubmit={handleSubmit}>
+        <CardHeader
+          title="Add recurring expense"
+          description="Automatically log bills like rent or subscriptions on a schedule."
+        />
+        <CardContent className="flex flex-col gap-4">
+          {error && <Alert>{error}</Alert>}
+          <FieldRow>
+            <Field label="Description" className="sm:flex-[1.6]">
+              <Input
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="e.g. Rent, Wifi"
+              />
+            </Field>
+            <Field label="Amount">
+              <Input
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="0"
+                value={form.amount || ''}
+                onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
+                placeholder="₹0.00"
+                className="font-mono"
+              />
+            </Field>
+          </FieldRow>
+          <FieldRow>
+            <Field label="Category">
+              <Select
+                value={form.category_id ?? ''}
+                onChange={(e) => setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : null })}
+              >
+                <option value="">None</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Frequency">
+              <Select
+                value={form.frequency}
+                onChange={(e) => setForm({ ...form, frequency: e.target.value as RecurringFrequency })}
+              >
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </Select>
+            </Field>
+          </FieldRow>
+          <FieldRow>
+            <Field label="Start date">
+              <Input
+                type="date"
+                value={form.start_date}
+                onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+              />
+            </Field>
+            <Field label="Notes">
+              <Input
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                placeholder="Optional"
+              />
+            </Field>
+          </FieldRow>
+        </CardContent>
+        <CardFooter className="justify-end">
+          <Button type="submit" disabled={submitting}>
+            Add recurring expense
+          </Button>
+        </CardFooter>
+      </Card>
 
-      <div className="recurring-list">
-        <h2>Recurring Expenses</h2>
-        {recurring.length === 0 && <p className="empty-state">No recurring expenses set up yet.</p>}
-        {recurring.map((rule) => (
-          <div key={rule.id} className={rule.active ? 'recurring-row' : 'recurring-row inactive'}>
-            <div className="recurring-info">
-              <div className="recurring-title">
-                <span className="recurring-description">{rule.description}</span>
-                {rule.category_name && (
-                  <span className="category-badge" style={{ backgroundColor: rule.category_color || '#6b7280' }}>
-                    {rule.category_name}
-                  </span>
-                )}
+      <section className="flex flex-col gap-3">
+        <SectionTitle count={recurring.length}>Recurring expenses</SectionTitle>
+        {recurring.length === 0 ? (
+          <EmptyState>No recurring expenses set up yet.</EmptyState>
+        ) : (
+          <Card className="divide-y divide-border">
+            {recurring.map((rule) => (
+              <div
+                key={rule.id}
+                className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className={cn('flex min-w-0 flex-col gap-1', !rule.active && 'opacity-55')}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">{rule.description}</span>
+                    {rule.category_name && <CategoryBadge name={rule.category_name} color={rule.category_color} />}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <span>{FREQUENCY_LABELS[rule.frequency]}</span>
+                    <span className="text-subtle-foreground">·</span>
+                    <span className="font-mono text-foreground/90 tabular-nums">{formatCurrency(rule.amount)}</span>
+                    <span className="text-subtle-foreground">·</span>
+                    {rule.active ? (
+                      <span className="tabular-nums">Next {estimateNextDate(rule)}</span>
+                    ) : (
+                      <Badge>Paused</Badge>
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 gap-1.5">
+                  <Button variant="outline" size="sm" onClick={() => onToggleActive(rule)}>
+                    {rule.active ? <Pause /> : <Play />}
+                    {rule.active ? 'Pause' : 'Resume'}
+                  </Button>
+                  <Button variant="ghost-destructive" size="sm" onClick={() => onDelete(rule.id)}>
+                    <Trash2 />
+                    Delete
+                  </Button>
+                </div>
               </div>
-              <div className="recurring-meta">
-                {FREQUENCY_LABELS[rule.frequency]} · {formatCurrency(rule.amount)}
-                {rule.active && ` · Next: ${estimateNextDate(rule)}`}
-                {!rule.active && ' · Paused'}
-              </div>
-            </div>
-            <div className="recurring-actions">
-              <button type="button" className="secondary" onClick={() => onToggleActive(rule)}>
-                {rule.active ? 'Pause' : 'Resume'}
-              </button>
-              <button type="button" className="link danger" onClick={() => onDelete(rule.id)}>
-                Delete
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+            ))}
+          </Card>
+        )}
+      </section>
     </div>
   );
 }

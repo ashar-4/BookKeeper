@@ -16,6 +16,13 @@ import { FamilyMembers } from './components/FamilyMembers';
 import { GoogleSheetSync } from './components/GoogleSheetSync';
 import { Filters, type PeriodType } from './components/Filters';
 import { formatCurrency, formatPeriodLabel } from './lib/format';
+import { cn } from './lib/utils';
+import { ChevronsUpDown, LogOut, Moon, Sun } from 'lucide-react';
+import { Button } from './components/ui/button';
+import { Card, CardContent, CardHeader } from './components/ui/card';
+import { RoleBadge } from './components/ui/badge';
+import { Alert } from './components/ui/alert';
+import { Loading, LogoMark } from './components/ui/misc';
 
 type Tab = 'add' | 'charts' | 'expenses' | 'recurring' | 'budgets' | 'sheetSync' | 'members';
 
@@ -274,53 +281,72 @@ export default function App() {
     setSelectedFamily(null);
   };
 
+  const loadingView = <Loading />;
+
   return (
-    <div className="app">
-      <header>
-        <div>
-          <h1>Expense Tracker</h1>
-          {selectedFamily && <p className="family-name">{selectedFamily.name}</p>}
-        </div>
-        <div className="header-actions">
-          {families.length > 1 && (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-20 border-b border-border bg-background/75 backdrop-blur-xl backdrop-saturate-150">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <LogoMark />
+            <span className="hidden text-sm font-semibold tracking-[-0.01em] sm:inline">Expense Tracker</span>
+            <span className="hidden text-subtle-foreground sm:inline" aria-hidden>
+              /
+            </span>
             <button
               type="button"
-              className="secondary"
+              disabled={families.length <= 1}
               onClick={() => setSelectedFamily(null)}
+              title={families.length > 1 ? 'Switch family' : undefined}
+              className="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-sm text-foreground transition-colors enabled:cursor-pointer enabled:hover:bg-accent"
             >
-              Switch Family
+              <span className="truncate font-medium">{selectedFamily.name}</span>
+              <RoleBadge role={selectedFamily.role} />
+              {families.length > 1 && <ChevronsUpDown className="size-3.5 text-muted-foreground" />}
             </button>
-          )}
-          <button
-            type="button"
-            className="theme-toggle secondary"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          >
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
-          <button type="button" className="secondary" onClick={handleLogout}>
-            Log out
-          </button>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun /> : <Moon />}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleLogout}>
+              <LogOut />
+              <span className="hidden sm:inline">Log out</span>
+            </Button>
+          </div>
         </div>
+        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-2.5 [scrollbar-width:none] sm:px-4.5">
+          {TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  'relative shrink-0 cursor-pointer px-1.5 pt-1 pb-2.5 text-[13px] whitespace-nowrap transition-colors',
+                  active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <span className={cn('rounded-md px-2 py-1.5 transition-colors', !active && 'hover:bg-accent')}>
+                  {tab.label}
+                </span>
+                {active && <span className="absolute inset-x-1.5 bottom-0 h-px bg-foreground" />}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
-      {error && <div className="error banner">{error}</div>}
+      <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
+        {error && <Alert>{error}</Alert>}
 
-      <nav className="tabs">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={activeTab === tab.id ? 'tab active' : 'tab'}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
-
-      <main>
         {activeTab === 'add' && (
           <ExpenseForm
             categories={categories}
@@ -353,42 +379,56 @@ export default function App() {
 
         {activeTab === 'charts' &&
           (loading ? (
-            <p>Loading...</p>
+            loadingView
           ) : (
-            <section className="charts">
+            <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <SpendingTrends expenses={categoryFilteredExpenses} />
-              <div className="chart-card">
-                <h2>Spending by Category{periodLabel}</h2>
-                <p className="chart-total">
-                  Total: <strong>{formatCurrency(periodTotal)}</strong>
-                </p>
-                <CategoryPieChart expenses={periodFilteredExpenses} />
-              </div>
-              <div className="chart-card">
-                <h2>
-                  Monthly Trend
-                  {categoryFilter ? ` — ${categories.find((c) => c.id === categoryFilter)?.name}` : ''}
-                  {periodLabel}
-                </h2>
-                <p className="chart-total">
-                  Total: <strong>{formatCurrency(categoryPeriodTotal)}</strong>
-                </p>
-                <MonthlyTrendChart expenses={fullyFilteredExpenses} />
-              </div>
+              <Card>
+                <CardHeader
+                  title={`Spending by Category${periodLabel}`}
+                  description={
+                    <span className="font-mono text-lg font-medium tracking-tight text-foreground tabular-nums">
+                      {formatCurrency(periodTotal)}
+                    </span>
+                  }
+                />
+                <CardContent className="pt-2">
+                  <CategoryPieChart expenses={periodFilteredExpenses} />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader
+                  title={
+                    <>
+                      Monthly Trend
+                      {categoryFilter ? ` — ${categories.find((c) => c.id === categoryFilter)?.name}` : ''}
+                      {periodLabel}
+                    </>
+                  }
+                  description={
+                    <span className="font-mono text-lg font-medium tracking-tight text-foreground tabular-nums">
+                      {formatCurrency(categoryPeriodTotal)}
+                    </span>
+                  }
+                />
+                <CardContent className="pt-2">
+                  <MonthlyTrendChart expenses={fullyFilteredExpenses} />
+                </CardContent>
+              </Card>
               <TopCategories expenses={periodFilteredExpenses} />
             </section>
           ))}
 
         {activeTab === 'expenses' &&
           (loading ? (
-            <p>Loading...</p>
+            loadingView
           ) : (
             <ExpenseList expenses={fullyFilteredExpenses} onEdit={handleEditClick} onDelete={handleDelete} />
           ))}
 
         {activeTab === 'recurring' &&
           (loading ? (
-            <p>Loading...</p>
+            loadingView
           ) : (
             <RecurringExpenses
               categories={categories}
@@ -401,7 +441,7 @@ export default function App() {
 
         {activeTab === 'budgets' &&
           (loading ? (
-            <p>Loading...</p>
+            loadingView
           ) : (
             <Budgets
               categories={categories}

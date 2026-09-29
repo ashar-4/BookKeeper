@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { Category, Expense, ExpenseInput } from '../types';
 import { formatCurrency } from '../lib/format';
+import { Card, CardContent, CardFooter, CardHeader } from './ui/card';
+import { Field, FieldRow } from './ui/field';
+import { Input, Select } from './ui/input';
+import { Button } from './ui/button';
+import { Alert } from './ui/alert';
 
 interface Props {
   categories: Category[];
@@ -86,99 +91,100 @@ export function ExpenseForm({ categories, expenses, editingExpense, onSubmit, on
   };
 
   return (
-    <form className="expense-form" onSubmit={handleSubmit}>
-      <h2>{editingExpense ? 'Edit Expense' : 'Add Expense'}</h2>
-      {error && <div className="error">{error}</div>}
-      <div className="form-row">
-        <label>
-          Description
-          <input
-            type="text"
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            placeholder="e.g. Groceries"
+    <Card as="form" onSubmit={handleSubmit} className="mx-auto w-full max-w-2xl">
+      <CardHeader
+        title={editingExpense ? 'Edit expense' : 'Add expense'}
+        description={editingExpense ? 'Update the details of this expense.' : 'Record a new expense for your family.'}
+      />
+      <CardContent className="flex flex-col gap-4">
+        {error && <Alert>{error}</Alert>}
+        <FieldRow>
+          <Field label="Description" className="sm:flex-[1.6]">
+            <Input
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="e.g. Groceries"
+            />
+          </Field>
+          <Field label="Amount">
+            <Input
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0"
+              value={form.amount || ''}
+              onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
+              placeholder="₹0.00"
+              className="font-mono"
+            />
+          </Field>
+        </FieldRow>
+        <FieldRow>
+          <Field label="Category">
+            <Select
+              value={form.category_id ?? ''}
+              onChange={(e) => setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : null })}
+            >
+              <option value="">None</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Date">
+            <Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+          </Field>
+        </FieldRow>
+        <Field label="Notes">
+          <Input
+            value={form.notes}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            placeholder="Optional"
           />
-        </label>
-        <label>
-          Amount
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            value={form.amount || ''}
-            onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
-            placeholder="₹0.00"
-          />
-        </label>
-      </div>
-      <div className="form-row">
-        <label>
-          Category
-          <select
-            value={form.category_id ?? ''}
-            onChange={(e) =>
-              setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : null })
-            }
-          >
-            <option value="">None</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Date
-          <input
-            type="date"
-            value={form.date}
-            onChange={(e) => setForm({ ...form, date: e.target.value })}
-          />
-        </label>
-      </div>
-      <label>
-        Notes
-        <input
-          type="text"
-          value={form.notes}
-          onChange={(e) => setForm({ ...form, notes: e.target.value })}
-          placeholder="Optional"
-        />
-      </label>
-      {duplicateWarning ? (
-        <div className="duplicate-warning">
-          <p>
-            ⚠️ This looks like {duplicateWarning.length === 1 ? 'a duplicate of an existing expense' : `a duplicate of ${duplicateWarning.length} existing expenses`}:
-          </p>
-          <ul>
-            {duplicateWarning.map((e) => (
-              <li key={e.id}>
-                {e.description} — {formatCurrency(e.amount)} on {e.date}
-              </li>
-            ))}
-          </ul>
-          <div className="form-actions">
-            <button type="button" onClick={doSubmit} disabled={submitting}>
-              Add Anyway
-            </button>
-            <button type="button" className="secondary" onClick={() => setDuplicateWarning(null)}>
+        </Field>
+        {duplicateWarning && (
+          <Alert variant="warning">
+            <p className="font-medium">
+              This looks like{' '}
+              {duplicateWarning.length === 1
+                ? 'a duplicate of an existing expense'
+                : `a duplicate of ${duplicateWarning.length} existing expenses`}
+            </p>
+            <ul className="mt-1.5 flex flex-col gap-0.5 text-foreground/80">
+              {duplicateWarning.map((e) => (
+                <li key={e.id} className="tabular-nums">
+                  {e.description} — {formatCurrency(e.amount)} on {e.date}
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        )}
+      </CardContent>
+      <CardFooter className="justify-end">
+        {duplicateWarning ? (
+          <>
+            <Button variant="ghost" onClick={() => setDuplicateWarning(null)}>
               Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="form-actions">
-          <button type="submit" disabled={submitting}>
-            {editingExpense ? 'Save Changes' : 'Add Expense'}
-          </button>
-          {editingExpense && (
-            <button type="button" className="secondary" onClick={onCancelEdit}>
-              Cancel
-            </button>
-          )}
-        </div>
-      )}
-    </form>
+            </Button>
+            <Button onClick={doSubmit} disabled={submitting}>
+              Add anyway
+            </Button>
+          </>
+        ) : (
+          <>
+            {editingExpense && (
+              <Button variant="ghost" onClick={onCancelEdit}>
+                Cancel
+              </Button>
+            )}
+            <Button type="submit" disabled={submitting}>
+              {editingExpense ? 'Save changes' : 'Add expense'}
+            </Button>
+          </>
+        )}
+      </CardFooter>
+    </Card>
   );
 }

@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import type { Expense } from '../types';
 import { formatCurrency } from '../lib/format';
+import { Card, CardContent, CardHeader } from './ui/card';
+import { ColorDot } from './ui/badge';
 
 interface Props {
   expenses: Expense[];
@@ -29,22 +31,27 @@ export function TopCategories({ expenses }: Props) {
   if (topData.length === 0) return null;
 
   return (
-    <div className="top-categories">
-      <h3>Top Categories</h3>
-      <div className="category-list">
+    <Card className="md:col-span-2">
+      <CardHeader title="Top categories" />
+      <CardContent className="flex flex-col gap-3.5 pt-4">
         {topData.map((cat) => (
-          <div key={cat.name} className="category-row">
-            <div className="category-info">
-              <div className="category-color" style={{ backgroundColor: cat.color }} />
-              <span className="category-name">{cat.name}</span>
+          <div key={cat.name} className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-3 text-[13px]">
+              <div className="flex min-w-0 items-center gap-2">
+                <ColorDot color={cat.color} />
+                <span className="truncate font-medium">{cat.name}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-3 font-mono tabular-nums">
+                <span className="w-9 text-right text-xs text-muted-foreground">{cat.percentage}%</span>
+                <span className="min-w-24 text-right font-medium">{formatCurrency(cat.total)}</span>
+              </div>
             </div>
-            <div className="category-stats">
-              <span className="percentage">{cat.percentage}%</span>
-              <span className="amount">{formatCurrency(cat.total)}</span>
+            <div className="h-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full" style={{ width: `${cat.percentage}%`, backgroundColor: cat.color }} />
             </div>
           </div>
         ))}
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

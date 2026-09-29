@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Expense } from '../types';
 import { formatCurrency } from '../lib/format';
-import { chartGridColor, chartTextColor, tooltipStyle } from '../lib/chartTheme';
+import { chartBarColor, chartCursorColor, chartGridColor, chartTextColor, tooltipStyle } from '../lib/chartTheme';
+import { EmptyState } from './ui/alert';
 
 interface Props {
   expenses: Expense[];
@@ -28,23 +29,23 @@ export function MonthlyTrendChart({ expenses }: Props) {
   }, [expenses]);
 
   if (data.length === 0) {
-    return <p className="empty-state">No data for this selection yet.</p>;
+    return <EmptyState>No data for this selection yet.</EmptyState>;
   }
 
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartGridColor} />
-        <XAxis dataKey="label" tick={{ fontSize: 12, fill: chartTextColor }} axisLine={{ stroke: chartGridColor }} tickLine={false} />
+      <BarChart data={data} margin={{ top: 8, right: 0, left: -8, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={chartGridColor} />
+        <XAxis dataKey="label" tick={{ fontSize: 11, fill: chartTextColor }} axisLine={false} tickLine={false} dy={6} />
         <YAxis
-          tick={{ fontSize: 12, fill: chartTextColor }}
+          tick={{ fontSize: 11, fill: chartTextColor }}
           tickFormatter={(v) => formatCurrency(v)}
           width={70}
-          axisLine={{ stroke: chartGridColor }}
+          axisLine={false}
           tickLine={false}
         />
-        <Tooltip formatter={(value) => formatCurrency(Number(value))} cursor={{ fill: 'rgba(255,255,255,0.04)' }} {...tooltipStyle} />
-        <Bar dataKey="total" fill="#6d6ff2" radius={[4, 4, 0, 0]} />
+        <Tooltip formatter={(value) => formatCurrency(Number(value))} cursor={{ fill: chartCursorColor }} {...tooltipStyle} />
+        <Bar dataKey="total" fill={chartBarColor} radius={[3, 3, 0, 0]} maxBarSize={36} />
       </BarChart>
     </ResponsiveContainer>
   );

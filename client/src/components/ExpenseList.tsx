@@ -1,5 +1,10 @@
+import { Pencil, Repeat, Trash2 } from 'lucide-react';
 import type { Expense } from '../types';
 import { formatCurrency } from '../lib/format';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { CategoryBadge } from './ui/badge';
+import { EmptyState } from './ui/alert';
 
 interface Props {
   expenses: Expense[];
@@ -9,61 +14,84 @@ interface Props {
 
 export function ExpenseList({ expenses, onEdit, onDelete }: Props) {
   if (expenses.length === 0) {
-    return <p className="empty-state">No expenses yet. Add one above to get started.</p>;
+    return <EmptyState>No expenses match these filters.</EmptyState>;
   }
 
   const total = expenses.reduce((sum, e) => sum + e.amount, 0);
 
   return (
-    <div className="expense-list">
-      <div className="list-header">
-        <span>{expenses.length} expense{expenses.length !== 1 ? 's' : ''}</span>
-        <span className="total">Total: {formatCurrency(total)}</span>
+    <Card className="overflow-hidden">
+      <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-3">
+        <span className="text-[13px] text-muted-foreground">
+          {expenses.length} expense{expenses.length !== 1 ? 's' : ''}
+        </span>
+        <span className="text-[13px] text-muted-foreground">
+          Total{' '}
+          <span className="ml-1 font-mono font-medium text-foreground tabular-nums">{formatCurrency(total)}</span>
+        </span>
       </div>
-      <div className="table-scroll">
-        <table>
+      <div className="overflow-x-auto max-sm:p-2">
+        <table className="responsive-table w-full border-collapse text-[13px]">
           <thead>
-            <tr>
-              <th>Date</th>
-              <th>Description</th>
-              <th>Category</th>
-              <th className="amount-col">Amount</th>
-              <th></th>
+            <tr className="border-b border-border text-left text-xs text-subtle-foreground">
+              <th className="px-4 py-2 font-medium">Date</th>
+              <th className="px-4 py-2 font-medium">Description</th>
+              <th className="px-4 py-2 font-medium">Category</th>
+              <th className="px-4 py-2 text-right font-medium">Amount</th>
+              <th className="w-px px-4 py-2">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
             {expenses.map((expense) => (
-              <tr key={expense.id}>
-                <td data-label="Date">{expense.date}</td>
-                <td data-label="Description">
-                  {expense.description}
-                  {expense.recurring_id && <span className="recurring-tag" title="Auto-generated from a recurring expense">🔁</span>}
-                  {expense.notes && <div className="notes">{expense.notes}</div>}
+              <tr
+                key={expense.id}
+                className="group border-b border-border transition-colors last:border-b-0 hover:bg-accent/50"
+              >
+                <td data-label="Date" className="px-4 py-2.5 align-top font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:pt-3">
+                  {expense.date}
                 </td>
-                <td data-label="Category">
+                <td data-label="Description" className="px-4 py-2.5 align-top">
+                  <div className="flex items-center gap-1.5 max-sm:justify-end">
+                    <span className="font-medium text-foreground">{expense.description}</span>
+                    {expense.recurring_id && (
+                      <span title="Auto-generated from a recurring expense" className="text-subtle-foreground">
+                        <Repeat className="size-3" />
+                      </span>
+                    )}
+                  </div>
+                  {expense.notes && <div className="mt-0.5 text-xs text-muted-foreground">{expense.notes}</div>}
+                </td>
+                <td data-label="Category" className="px-4 py-2.5 align-top">
                   {expense.category_name && (
-                    <span
-                      className="category-badge"
-                      style={{ backgroundColor: expense.category_color || '#6b7280' }}
-                    >
-                      {expense.category_name}
-                    </span>
+                    <CategoryBadge name={expense.category_name} color={expense.category_color} />
                   )}
                 </td>
-                <td className="amount-col" data-label="Amount">{formatCurrency(expense.amount)}</td>
-                <td className="actions-col" data-label="Actions">
-                  <button className="link" onClick={() => onEdit(expense)}>
-                    Edit
-                  </button>
-                  <button className="link danger" onClick={() => onDelete(expense.id)}>
-                    Delete
-                  </button>
+                <td data-label="Amount" className="px-4 py-2.5 text-right align-top font-mono font-medium whitespace-nowrap tabular-nums">
+                  {formatCurrency(expense.amount)}
+                </td>
+                <td data-label="Actions" className="px-2 py-1.5 text-right align-top whitespace-nowrap">
+                  <div className="inline-flex gap-0.5 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                    <Button variant="ghost" size="icon" className="size-7" onClick={() => onEdit(expense)} aria-label="Edit">
+                      <Pencil />
+                    </Button>
+                    <Button
+                      variant="ghost-destructive"
+                      size="icon"
+                      className="size-7"
+                      onClick={() => onDelete(expense.id)}
+                      aria-label="Delete"
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 }

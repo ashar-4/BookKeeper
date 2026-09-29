@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import type { Family, FamilyInvite, FamilyMember } from '../types';
+import { UserPlus } from 'lucide-react';
+import { Card, CardContent, CardFooter, CardHeader } from './ui/card';
+import { Field, FieldRow } from './ui/field';
+import { Input, Select } from './ui/input';
+import { Button } from './ui/button';
+import { Alert } from './ui/alert';
+import { RoleBadge } from './ui/badge';
+import { Loading, SectionTitle } from './ui/misc';
 
 interface Props {
   family: Family;
@@ -79,89 +87,110 @@ export function FamilyMembers({ family, currentUserId }: Props) {
     }
   };
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) return <Loading />;
+
+  const pendingInvites = invites.filter((i) => !i.accepted_at);
 
   return (
-    <div className="family-members">
-      {error && <div className="error banner">{error}</div>}
+    <div className="flex flex-col gap-5">
+      {error && <Alert>{error}</Alert>}
 
-      <div className="member-list">
-        <h2>Members</h2>
-        {members.map((member) => (
-          <div key={member.id} className="member-row">
-            <div className="member-info">
-              <span className="member-email">{member.email}</span>
-              <span className={`role-badge role-${member.role}`}>{member.role}</span>
-            </div>
-            {isOwner && (
-              <div className="member-actions">
-                <select
-                  value={member.role}
-                  onChange={(e) => handleRoleChange(member.id, e.target.value as 'owner' | 'member')}
-                >
-                  <option value="owner">Owner</option>
-                  <option value="member">Member</option>
-                </select>
-                {member.id !== currentUserId && (
-                  <button type="button" className="danger" onClick={() => handleRemove(member.id)}>
-                    Remove
-                  </button>
-                )}
+      <section className="flex flex-col gap-3">
+        <SectionTitle count={members.length}>Members</SectionTitle>
+        <Card className="divide-y divide-border">
+          {members.map((member) => (
+            <div
+              key={member.id}
+              className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-input bg-muted text-xs font-medium text-muted-foreground uppercase">
+                  {member.email.slice(0, 1)}
+                </span>
+                <span className="truncate text-[13px] font-medium">{member.email}</span>
+                {member.id === currentUserId && <span className="text-xs text-subtle-foreground">You</span>}
+                <RoleBadge role={member.role} />
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+              {isOwner && (
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Select
+                    value={member.role}
+                    onChange={(e) => handleRoleChange(member.id, e.target.value as 'owner' | 'member')}
+                    className="h-7 w-28 text-xs"
+                    aria-label={`Role for ${member.email}`}
+                  >
+                    <option value="owner">Owner</option>
+                    <option value="member">Member</option>
+                  </Select>
+                  {member.id !== currentUserId && (
+                    <Button variant="ghost-destructive" size="sm" onClick={() => handleRemove(member.id)}>
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </Card>
+      </section>
 
       {isOwner && (
         <>
-          <div className="invite-form-card">
-            <h2>Invite Someone</h2>
-            <form onSubmit={handleInvite} className="invite-form">
-              <label>
-                Email (optional — leave blank to generate a shareable code)
-                <input
-                  type="email"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  placeholder="someone@example.com"
-                  disabled={submitting}
-                />
-              </label>
-              <label>
-                Role
-                <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as 'owner' | 'member')}>
-                  <option value="member">Member</option>
-                  <option value="owner">Owner</option>
-                </select>
-              </label>
-              <button type="submit" disabled={submitting}>
-                {submitting ? 'Creating...' : 'Create Invite'}
-              </button>
-            </form>
-          </div>
+          <Card as="form" onSubmit={handleInvite}>
+            <CardHeader
+              title="Invite someone"
+              description="Leave the email blank to generate a shareable invite code."
+            />
+            <CardContent>
+              <FieldRow>
+                <Field label="Email" className="sm:flex-[2]">
+                  <Input
+                    type="email"
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    placeholder="someone@example.com (optional)"
+                    disabled={submitting}
+                  />
+                </Field>
+                <Field label="Role">
+                  <Select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as 'owner' | 'member')}>
+                    <option value="member">Member</option>
+                    <option value="owner">Owner</option>
+                  </Select>
+                </Field>
+              </FieldRow>
+            </CardContent>
+            <CardFooter className="justify-end">
+              <Button type="submit" disabled={submitting}>
+                <UserPlus />
+                {submitting ? 'Creating…' : 'Create invite'}
+              </Button>
+            </CardFooter>
+          </Card>
 
-          {invites.length > 0 && (
-            <div className="invite-list">
-              <h2>Pending Invites</h2>
-              {invites
-                .filter((i) => !i.accepted_at)
-                .map((invite) => (
-                  <div key={invite.id} className="invite-row">
-                    <div className="invite-info">
-                      <code className="invite-code">{invite.code}</code>
-                      {invite.email && <span className="invite-email">{invite.email}</span>}
-                      <span className={`role-badge role-${invite.role}`}>{invite.role}</span>
-                      <span className="invite-expiry">
-                        expires {new Date(invite.expires_at).toLocaleDateString()}
+          {pendingInvites.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <SectionTitle count={pendingInvites.length}>Pending invites</SectionTitle>
+              <Card className="divide-y divide-border">
+                {pendingInvites.map((invite) => (
+                  <div key={invite.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+                      <code className="rounded-md border border-input bg-muted px-1.5 py-0.5 font-mono text-[12px] tracking-wider text-foreground">
+                        {invite.code}
+                      </code>
+                      {invite.email && <span className="text-muted-foreground">{invite.email}</span>}
+                      <RoleBadge role={invite.role} />
+                      <span className="text-subtle-foreground">
+                        Expires {new Date(invite.expires_at).toLocaleDateString()}
                       </span>
                     </div>
-                    <button type="button" className="danger" onClick={() => handleRevoke(invite.id)}>
+                    <Button variant="ghost-destructive" size="sm" onClick={() => handleRevoke(invite.id)}>
                       Revoke
-                    </button>
+                    </Button>
                   </div>
                 ))}
-            </div>
+              </Card>
+            </section>
           )}
         </>
       )}

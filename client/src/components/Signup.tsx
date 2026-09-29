@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { api } from '../api';
 import type { Family, User } from '../types';
+import { AuthShell } from './ui/misc';
+import { Card, CardContent, CardFooter } from './ui/card';
+import { Field } from './ui/field';
+import { Input } from './ui/input';
+import { Button } from './ui/button';
+import { Alert } from './ui/alert';
 
 interface Props {
   onSuccess: (result: { user: User; families: Family[] }) => void;
@@ -43,46 +49,55 @@ export function Signup({ onSuccess, onToggleMode }: Props) {
   };
 
   return (
-    <div className="login-screen">
-      <form className="login-form" onSubmit={handleSubmit}>
-        <h1>Expense Tracker</h1>
-        <p className="subtitle">Create Account</p>
-        {error && <div className="error">{error}</div>}
-        <label>
-          Email
-          <input
-            type="email"
-            autoFocus
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+    <AuthShell title="Create your account" subtitle="Start tracking expenses with your family">
+      <Card as="form" onSubmit={handleSubmit}>
+        <CardContent className="flex flex-col gap-4">
+          {error && <Alert>{error}</Alert>}
+          <Field label="Email">
+            <Input
+              type="email"
+              autoFocus
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={submitting}
+              placeholder="you@example.com"
+            />
+          </Field>
+          <Field label="Password" hint="At least 8 characters">
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={submitting}
+            />
+          </Field>
+          <Field label="Confirm password">
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              disabled={submitting}
+            />
+          </Field>
+          <Button type="submit" size="lg" className="mt-1 w-full" disabled={submitting}>
+            {submitting ? 'Creating account…' : 'Create account'}
+          </Button>
+        </CardContent>
+        <CardFooter className="justify-center text-[13px] text-muted-foreground">
+          Already have an account?
+          <button
+            type="button"
+            onClick={onToggleMode}
             disabled={submitting}
-          />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            disabled={submitting}
-          />
-        </label>
-        <label>
-          Confirm Password
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            disabled={submitting}
-          />
-        </label>
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Creating account...' : 'Sign Up'}
-        </button>
-        <button type="button" className="secondary" onClick={onToggleMode} disabled={submitting}>
-          Already have an account? Sign In
-        </button>
-      </form>
-    </div>
+            className="cursor-pointer font-medium text-foreground underline-offset-4 hover:underline"
+          >
+            Sign in
+          </button>
+        </CardFooter>
+      </Card>
+    </AuthShell>
   );
 }
