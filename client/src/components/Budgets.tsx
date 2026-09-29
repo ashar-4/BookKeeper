@@ -9,11 +9,20 @@ interface Props {
   onDeleteBudget: (id: number) => Promise<void>;
   onCreateCategory: (name: string, color: string) => Promise<void>;
   onDeleteCategory: (id: number) => Promise<void>;
+  onUpdateCategoryColor: (id: number, color: string) => Promise<void>;
 }
 
 const DEFAULT_COLOR = '#6366f1';
 
-export function Budgets({ categories, budgets, onSetBudget, onDeleteBudget, onCreateCategory, onDeleteCategory }: Props) {
+export function Budgets({
+  categories,
+  budgets,
+  onSetBudget,
+  onDeleteBudget,
+  onCreateCategory,
+  onDeleteCategory,
+  onUpdateCategoryColor,
+}: Props) {
   const [categoryId, setCategoryId] = useState<number | ''>('');
   const [limit, setLimit] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +116,13 @@ export function Budgets({ categories, budgets, onSetBudget, onDeleteBudget, onCr
             {categories.map((c) => (
               <div key={c.id} className="budget-row">
                 <div className="category-info">
-                  <div className="category-color" style={{ backgroundColor: c.color }} />
+                  <input
+                    type="color"
+                    className="category-color-input"
+                    value={c.color}
+                    onChange={(e) => onUpdateCategoryColor(c.id, e.target.value)}
+                    title="Change color"
+                  />
                   <span className="category-name">{c.name}</span>
                 </div>
                 <button type="button" className="link danger" onClick={() => onDeleteCategory(c.id)}>

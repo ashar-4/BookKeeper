@@ -217,6 +217,12 @@ export default function App() {
     await loadCategories();
   };
 
+  const handleUpdateCategoryColor = async (id: number, color: string) => {
+    if (!selectedFamily) return;
+    await api.updateCategoryColor(selectedFamily.id, id, color);
+    await loadCategories();
+  };
+
   if (checkingAuth) return null;
 
   if (!authenticated) {
@@ -402,6 +408,7 @@ export default function App() {
               onDeleteBudget={handleDeleteBudget}
               onCreateCategory={handleCreateCategory}
               onDeleteCategory={handleDeleteCategory}
+              onUpdateCategoryColor={handleUpdateCategoryColor}
             />
           ))}
 

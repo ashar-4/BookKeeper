@@ -815,6 +815,17 @@ tbody tr:hover {
   flex-shrink: 0;
 }
 
+.category-color-input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  flex-shrink: 0;
+  cursor: pointer;
+  background: none;
+}
+
 .category-name {
   font-size: 0.9rem;
   color: var(--text);

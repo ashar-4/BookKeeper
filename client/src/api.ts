@@ -59,6 +59,8 @@ export const api = {
   getCategories: (familyId: number) => request<Category[]>(`/api/families/${familyId}/categories`),
   createCategory: (familyId: number, name: string, color: string) =>
     request<Category>(`/api/families/${familyId}/categories`, { method: 'POST', body: JSON.stringify({ name, color }) }),
+  updateCategoryColor: (familyId: number, id: number, color: string) =>
+    request<Category>(`/api/families/${familyId}/categories/${id}`, { method: 'PATCH', body: JSON.stringify({ color }) }),
   deleteCategory: (familyId: number, id: number) => request<void>(`/api/families/${familyId}/categories/${id}`, { method: 'DELETE' }),
 
   getExpenses: (familyId: number, filters: { category_id?: number; month?: string } = {}) => {
