@@ -204,6 +204,19 @@ export default function App() {
     await loadBudgets();
   };
 
+  const handleCreateCategory = async (name: string, color: string) => {
+    if (!selectedFamily) return;
+    await api.createCategory(selectedFamily.id, name, color);
+    await loadCategories();
+  };
+
+  const handleDeleteCategory = async (id: number) => {
+    if (!selectedFamily) return;
+    if (!confirm('Delete this category? Expenses using it will become uncategorized.')) return;
+    await api.deleteCategory(selectedFamily.id, id);
+    await loadCategories();
+  };
+
   if (checkingAuth) return null;
 
   if (!authenticated) {
@@ -387,6 +400,8 @@ export default function App() {
               budgets={budgets}
               onSetBudget={handleSetBudget}
               onDeleteBudget={handleDeleteBudget}
+              onCreateCategory={handleCreateCategory}
+              onDeleteCategory={handleDeleteCategory}
             />
           ))}
 

@@ -7,13 +7,42 @@ interface Props {
   budgets: Budget[];
   onSetBudget: (categoryId: number, monthlyLimit: number) => Promise<void>;
   onDeleteBudget: (id: number) => Promise<void>;
+  onCreateCategory: (name: string, color: string) => Promise<void>;
+  onDeleteCategory: (id: number) => Promise<void>;
 }
 
-export function Budgets({ categories, budgets, onSetBudget, onDeleteBudget }: Props) {
+const DEFAULT_COLOR = '#6366f1';
+
+export function Budgets({ categories, budgets, onSetBudget, onDeleteBudget, onCreateCategory, onDeleteCategory }: Props) {
   const [categoryId, setCategoryId] = useState<number | ''>('');
   const [limit, setLimit] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryColor, setNewCategoryColor] = useState(DEFAULT_COLOR);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [creatingCategory, setCreatingCategory] = useState(false);
+
+  const handleCreateCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCategoryError(null);
+    const name = newCategoryName.trim();
+    if (!name) {
+      setCategoryError('Category name is required');
+      return;
+    }
+    setCreatingCategory(true);
+    try {
+      await onCreateCategory(name, newCategoryColor);
+      setNewCategoryName('');
+      setNewCategoryColor(DEFAULT_COLOR);
+    } catch (err) {
+      setCategoryError(err instanceof Error ? err.message : 'Failed to create category');
+    } finally {
+      setCreatingCategory(false);
+    }
+  };
 
   const budgetedCategoryIds = new Set(budgets.map((b) => b.category_id));
   const availableCategories = categories.filter((c) => !budgetedCategoryIds.has(c.id));
@@ -44,6 +73,52 @@ export function Budgets({ categories, budgets, onSetBudget, onDeleteBudget }: Pr
 
   return (
     <div className="budgets-page">
+      <form className="expense-form" onSubmit={handleCreateCategory}>
+        <h2>Categories</h2>
+        {categoryError && <div className="error">{categoryError}</div>}
+        <div className="form-row">
+          <label>
+            Name
+            <input
+              type="text"
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              placeholder="e.g. Food"
+              disabled={creatingCategory}
+            />
+          </label>
+          <label>
+            Color
+            <input
+              type="color"
+              value={newCategoryColor}
+              onChange={(e) => setNewCategoryColor(e.target.value)}
+              disabled={creatingCategory}
+            />
+          </label>
+        </div>
+        <div className="form-actions">
+          <button type="submit" disabled={creatingCategory}>
+            {creatingCategory ? 'Adding...' : 'Add Category'}
+          </button>
+        </div>
+        {categories.length > 0 && (
+          <div className="budgets-list">
+            {categories.map((c) => (
+              <div key={c.id} className="budget-row">
+                <div className="category-info">
+                  <div className="category-color" style={{ backgroundColor: c.color }} />
+                  <span className="category-name">{c.name}</span>
+                </div>
+                <button type="button" className="link danger" onClick={() => onDeleteCategory(c.id)}>
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </form>
+
       <form className="expense-form" onSubmit={handleSubmit}>
         <h2>Set Monthly Budget</h2>
         {error && <div className="error">{error}</div>}
