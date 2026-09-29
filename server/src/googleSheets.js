@@ -87,20 +87,31 @@ function normalizeDate(value) {
 }
 
 // Imports any Google Form responses appended to the family's linked sheet
-// since the last sync. Row layout matches the Form: Timestamp (auto),
-// Description, Amount, Category, Date, Notes.
+// since the last sync. Columns are matched by header name (row 1), not
+// position, since Form Builder lets questions be reordered freely.
 export async function syncFamilySheet(familyId) {
   const { rows } = await pool.query('SELECT * FROM google_sheet_configs WHERE family_id = $1', [familyId]);
   const config = rows[0];
   if (!config) return { imported: 0 };
 
   const accessToken = await getAccessToken();
-  const values = await fetchSheetRows(config.sheet_id, `${config.sheet_range}!A:F`, accessToken);
+  const values = await fetchSheetRows(config.sheet_id, `${config.sheet_range}!A:Z`, accessToken);
 
   const totalRows = values.length; // includes the header row
   if (totalRows <= config.last_synced_row) {
     return { imported: 0 };
   }
+
+  const header = values[0] || [];
+  const colIndex = (name) => header.findIndex((h) => String(h ?? '').trim().toLowerCase() === name);
+  const idx = {
+    timestamp: colIndex('timestamp'),
+    description: colIndex('description'),
+    amount: colIndex('amount'),
+    category: colIndex('category'),
+    date: colIndex('date'),
+    notes: colIndex('notes'),
+  };
 
   const { rows: categoryRows } = await pool.query('SELECT id, name FROM categories WHERE family_id = $1', [
     familyId,
@@ -111,7 +122,13 @@ export async function syncFamilySheet(familyId) {
   let lastRow = config.last_synced_row;
   for (let i = config.last_synced_row; i < totalRows; i++) {
     const rowNumber = i + 1; // sheet rows are 1-indexed
-    const [timestamp, description, amountRaw, categoryName, dateRaw, notesRaw] = values[i];
+    const row = values[i];
+    const timestamp = idx.timestamp !== -1 ? row[idx.timestamp] : undefined;
+    const description = idx.description !== -1 ? row[idx.description] : undefined;
+    const amountRaw = idx.amount !== -1 ? row[idx.amount] : undefined;
+    const categoryName = idx.category !== -1 ? row[idx.category] : undefined;
+    const dateRaw = idx.date !== -1 ? row[idx.date] : undefined;
+    const notesRaw = idx.notes !== -1 ? row[idx.notes] : undefined;
     lastRow = rowNumber;
 
     if (!description || !description.trim()) continue;
