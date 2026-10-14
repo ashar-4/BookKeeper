@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
-import { Router } from 'express';
-import { pool } from '../db.js';
+import { Router } from '../http.js';
+import { pool, transaction } from '../db.js';
+import { acceptInvite, lockFamilyOwner } from '../ownership.js';
 import { requireFamilyMember, requireFamilyOwner } from './families.js';
 
 export const invitesRouter = Router();
@@ -27,24 +28,32 @@ familyInvitesRouter.get('/', requireFamilyMember, requireFamilyOwner, async (req
 
 familyInvitesRouter.post('/', requireFamilyMember, requireFamilyOwner, async (req, res) => {
   const { email, role } = req.body;
+  if (email != null && typeof email !== 'string') return res.status(400).json({ error: 'email must be a string' });
   const inviteRole = role && ROLES.includes(role) ? role : 'member';
   const code = generateCode();
   const expiresAt = new Date(Date.now() + SEVEN_DAYS_MS);
 
-  const { rows } = await pool.query(
+  const rows = await transaction(async db => {
+    await lockFamilyOwner(db, req.familyId, req.userId);
+    const { rows } = await db.query(
     `INSERT INTO family_invites (family_id, code, email, role, created_by, expires_at)
      VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING id, code, email, role, created_at, expires_at`,
     [req.familyId, code, email ? email.toLowerCase().trim() : null, inviteRole, req.userId, expiresAt]
   );
+    return rows;
+  });
   res.status(201).json(rows[0]);
 });
 
 familyInvitesRouter.delete('/:inviteId', requireFamilyMember, requireFamilyOwner, async (req, res) => {
-  await pool.query('DELETE FROM family_invites WHERE id = $1 AND family_id = $2', [
+  await transaction(async db => {
+    await lockFamilyOwner(db, req.familyId, req.userId);
+    await db.query('DELETE FROM family_invites WHERE id = $1 AND family_id = $2', [
     req.params.inviteId,
     req.familyId,
   ]);
+  });
   res.status(204).end();
 });
 
@@ -68,51 +77,6 @@ invitesRouter.get('/pending', async (req, res) => {
 });
 
 invitesRouter.post('/accept', async (req, res) => {
-  const { code } = req.body;
-  if (!code || typeof code !== 'string') {
-    return res.status(400).json({ error: 'code is required' });
-  }
-
-  const { rows: inviteRows } = await pool.query(
-    `SELECT family_invites.*, families.name AS family_name
-     FROM family_invites
-     JOIN families ON families.id = family_invites.family_id
-     WHERE code = $1`,
-    [code.trim().toUpperCase()]
-  );
-  const invite = inviteRows[0];
-  if (!invite) {
-    return res.status(404).json({ error: 'Invalid invite code' });
-  }
-  if (invite.accepted_at) {
-    return res.status(400).json({ error: 'Invite has already been used' });
-  }
-  if (new Date(invite.expires_at) < new Date()) {
-    return res.status(400).json({ error: 'Invite has expired' });
-  }
-  if (invite.email) {
-    const { rows: userRows } = await pool.query('SELECT email FROM users WHERE id = $1', [req.userId]);
-    if (userRows[0]?.email !== invite.email) {
-      return res.status(403).json({ error: 'This invite was issued to a different email address' });
-    }
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    await client.query(
-      `INSERT INTO family_members (family_id, user_id, role) VALUES ($1, $2, $3)
-       ON CONFLICT (family_id, user_id) DO UPDATE SET role = EXCLUDED.role`,
-      [invite.family_id, req.userId, invite.role]
-    );
-    await client.query('UPDATE family_invites SET accepted_at = now() WHERE id = $1', [invite.id]);
-    await client.query('COMMIT');
-  } catch (err) {
-    await client.query('ROLLBACK');
-    return res.status(500).json({ error: 'Failed to accept invite' });
-  } finally {
-    client.release();
-  }
-
-  res.json({ id: invite.family_id, name: invite.family_name, role: invite.role });
+  if (typeof req.body.code !== 'string' || !req.body.code.trim()) return res.status(400).json({ error: 'code is required' });
+  res.json(await acceptInvite(req.body.code.trim().toUpperCase(), req.userId));
 });

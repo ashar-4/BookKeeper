@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
-import type { Budget, Category, Expense, ExpenseInput, Family, RecurringExpense, RecurringExpenseInput, User } from './types';
+import type { Budget, Category, Expense, ExpenseInput, Family, ExpensePage, ExpenseSummary, RecurringExpense, RecurringExpenseInput, User } from './types';
 import { ExpenseForm } from './components/ExpenseForm';
 import { ExpenseList } from './components/ExpenseList';
-import { CategoryPieChart } from './components/CategoryPieChart';
-import { MonthlyTrendChart } from './components/MonthlyTrendChart';
 import { TopCategories } from './components/TopCategories';
 import { SpendingTrends } from './components/SpendingTrends';
 import { RecurringExpenses } from './components/RecurringExpenses';
@@ -23,6 +21,9 @@ import { Card, CardContent, CardHeader } from './components/ui/card';
 import { RoleBadge } from './components/ui/badge';
 import { Alert } from './components/ui/alert';
 import { Loading, LogoMark } from './components/ui/misc';
+
+const CategoryPieChart = lazy(() => import('./components/CategoryPieChart').then(module => ({ default: module.CategoryPieChart })));
+const MonthlyTrendChart = lazy(() => import('./components/MonthlyTrendChart').then(module => ({ default: module.MonthlyTrendChart })));
 
 type Tab = 'add' | 'charts' | 'expenses' | 'recurring' | 'budgets' | 'sheetSync' | 'members';
 
@@ -45,6 +46,12 @@ export default function App() {
   const [signinMode, setSigninMode] = useState(true);
 
   const [activeTab, setActiveTab] = useState<Tab>('add');
+  const [page, setPage] = useState<ExpensePage | null>(null);
+  const [summary, setSummary] = useState<ExpenseSummary[]>([]);
+  const [trendSummary, setTrendSummary] = useState<ExpenseSummary[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const context = useRef('');
+  const loadGeneration = useRef(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [recurring, setRecurring] = useState<RecurringExpense[]>([]);
@@ -61,32 +68,55 @@ export default function App() {
     return stored || 'dark';
   });
 
-  const loadCategories = async () => {
-    if (!selectedFamily) return;
-    setCategories(await api.getCategories(selectedFamily.id));
-  };
-  const loadExpenses = async () => {
-    if (!selectedFamily) return;
-    setExpenses(await api.getExpenses(selectedFamily.id));
-  };
-  const loadRecurring = async () => {
-    if (!selectedFamily) return;
-    setRecurring(await api.getRecurring(selectedFamily.id));
-  };
-  const loadBudgets = async () => {
-    if (!selectedFamily) return;
-    setBudgets(await api.getBudgets(selectedFamily.id));
-  };
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      await Promise.all([loadCategories(), loadExpenses(), loadRecurring(), loadBudgets()]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data');
-    } finally {
-      setLoading(false);
+  const filters = useMemo(() => {
+    const result: Record<string, string> = {};
+    if (categoryFilter) result.category_id = String(categoryFilter);
+    if (searchQuery.trim()) result.q = searchQuery.trim();
+    if (periodType !== 'all' && periodValue) {
+      const start = periodType === 'day' ? periodValue : periodType === 'month' ? `${periodValue}-01` : `${periodValue}-01-01`;
+      const end = new Date(`${start}T00:00:00Z`);
+      if (periodType === 'day') end.setUTCDate(end.getUTCDate() + 1);
+      else if (periodType === 'month') end.setUTCMonth(end.getUTCMonth() + 1);
+      else end.setUTCFullYear(end.getUTCFullYear() + 1);
+      result.from = start; result.to = end.toISOString().slice(0, 10);
     }
+    return result;
+  }, [categoryFilter, searchQuery, periodType, periodValue]);
+  const contextKey = JSON.stringify([selectedFamily?.id, filters]);
+  context.current = contextKey;
+
+  const loadData = async (signal?: AbortSignal) => {
+    if (!selectedFamily) return;
+    const key = contextKey, generation = ++loadGeneration.current;
+    setLoading(true); setError(null);
+    try {
+      const [cats, result, rules, limits, totals, trends] = await Promise.all([
+        api.getCategories(selectedFamily.id), api.getExpenses(selectedFamily.id, filters, signal),
+        api.getRecurring(selectedFamily.id), api.getBudgets(selectedFamily.id),
+        api.getExpenseSummary(selectedFamily.id, filters, signal),
+        api.getExpenseSummary(selectedFamily.id, categoryFilter ? { category_id: String(categoryFilter) } : {}, signal),
+      ]);
+      if (context.current !== key || generation !== loadGeneration.current || signal?.aborted) return;
+      setCategories(cats); setExpenses(result.items); setPage(result);
+      setRecurring(rules); setBudgets(limits); setSummary(totals); setTrendSummary(trends);
+    } catch (err) {
+      if (context.current === key && generation === loadGeneration.current && !signal?.aborted) setError(err instanceof Error ? err.message : 'Failed to load data');
+    } finally {
+      if (context.current === key && generation === loadGeneration.current && !signal?.aborted) setLoading(false);
+    }
+  };
+  const loadMore = async () => {
+    if (!selectedFamily || !page?.nextCursor || loadingMore) return;
+    const key = contextKey, generation = loadGeneration.current;
+    setLoadingMore(true);
+    try {
+      const next = await api.getExpenses(selectedFamily.id, { ...filters, cursor: page.nextCursor });
+      if (context.current !== key || generation !== loadGeneration.current) return;
+      setExpenses(previous => [...previous, ...next.items.filter(item => !previous.some(old => old.id === item.id))]);
+      setPage(next);
+    } catch (err) {
+      if (context.current === key) setError(err instanceof Error ? err.message : 'Failed to load expenses');
+    } finally { setLoadingMore(false); }
   };
 
   useEffect(() => {
@@ -96,6 +126,7 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
+      try {
       const status = await api.getAuthStatus();
       if (status.authenticated && status.user && status.families) {
         setUser(status.user);
@@ -105,63 +136,40 @@ export default function App() {
           setSelectedFamily(status.families[0]);
         }
       }
-      setCheckingAuth(false);
+      } catch (err) { setError(err instanceof Error ? err.message : 'Failed to check authentication'); }
+      finally { setCheckingAuth(false); }
     })();
   }, []);
 
   useEffect(() => {
-    if (authenticated && selectedFamily) {
-      loadData();
-    }
-  }, [authenticated, selectedFamily]);
+    setEditingExpense(null); setCategoryFilter(null); setSearchQuery(''); setLoading(true); setExpenses([]); setPage(null);
+    setCategories([]); setRecurring([]); setBudgets([]); setSummary([]); setTrendSummary([]);
+  }, [selectedFamily?.id]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => { if (authenticated && selectedFamily) void loadData(controller.signal); }, 150);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [authenticated, contextKey]);
 
-  const availableYears = useMemo(() => {
-    const years = new Set(expenses.map((e) => Number(e.date.slice(0, 4))));
-    years.add(new Date().getFullYear());
-    return [...years].sort((a, b) => b - a);
-  }, [expenses]);
-
-  const periodFilteredExpenses = useMemo(
-    () =>
-      expenses.filter((e) => {
-        if (periodType === 'all' || !periodValue) return true;
-        if (periodType === 'day') return e.date === periodValue;
-        return e.date.startsWith(periodValue);
-      }),
-    [expenses, periodType, periodValue]
-  );
-
-  const categoryFilteredExpenses = useMemo(
-    () => expenses.filter((e) => !categoryFilter || e.category_id === categoryFilter),
-    [expenses, categoryFilter]
-  );
-
-  const fullyFilteredExpenses = useMemo(
-    () =>
-      periodFilteredExpenses
-        .filter((e) => !categoryFilter || e.category_id === categoryFilter)
-        .filter((e) => {
-          if (!searchQuery.trim()) return true;
-          const query = searchQuery.toLowerCase();
-          return e.description.toLowerCase().includes(query) || (e.notes && e.notes.toLowerCase().includes(query));
-        }),
-    [periodFilteredExpenses, categoryFilter, searchQuery]
-  );
+  const availableYears = page?.years.length ? page.years : [new Date().getFullYear()];
+  const periodFilteredExpenses = summary;
+  const categoryFilteredExpenses = trendSummary;
+  const fullyFilteredExpenses = summary;
 
   const periodLabel = formatPeriodLabel(periodType, periodValue);
   const periodTotal = periodFilteredExpenses.reduce((sum, e) => sum + e.amount, 0);
   const categoryPeriodTotal = fullyFilteredExpenses.reduce((sum, e) => sum + e.amount, 0);
 
-  const handleSubmit = async (input: ExpenseInput) => {
+  const handleSubmit = async (input: ExpenseInput, idempotencyKey?: string) => {
     if (!selectedFamily) return;
     if (editingExpense) {
-      await api.updateExpense(selectedFamily.id, editingExpense.id, input);
+      await api.updateExpense(selectedFamily.id, editingExpense.id, { ...input, version: editingExpense.version });
       setEditingExpense(null);
       setActiveTab('expenses');
     } else {
-      await api.createExpense(selectedFamily.id, input);
+      await api.createExpense(selectedFamily.id, input, idempotencyKey);
     }
-    await Promise.all([loadExpenses(), loadBudgets()]);
+    await loadData();
   };
 
   const handleEditClick = (expense: Expense) => {
@@ -169,67 +177,66 @@ export default function App() {
     setActiveTab('add');
   };
 
+  const reportMutationError = async (action: () => Promise<void>) => {
+    try { await action(); } catch (err) { setError(err instanceof Error ? err.message : 'Operation failed'); }
+  };
   const handleDelete = async (id: number) => {
     if (!selectedFamily) return;
     if (!confirm('Delete this expense?')) return;
     await api.deleteExpense(selectedFamily.id, id);
     if (editingExpense?.id === id) setEditingExpense(null);
-    await Promise.all([loadExpenses(), loadBudgets()]);
+    await loadData();
   };
 
   const handleCreateRecurring = async (input: RecurringExpenseInput) => {
     if (!selectedFamily) return;
     await api.createRecurring(selectedFamily.id, input);
-    // loadExpenses() triggers server-side processing of any now-due rule, so it
-    // must resolve before loadRecurring() re-fetches last_generated_date.
-    await loadExpenses();
-    await Promise.all([loadRecurring(), loadBudgets()]);
+    await loadData();
   };
 
   const handleToggleRecurringActive = async (rule: RecurringExpense) => {
     if (!selectedFamily) return;
-    await api.updateRecurring(selectedFamily.id, rule.id, { active: !rule.active });
-    await loadExpenses();
-    await Promise.all([loadRecurring(), loadBudgets()]);
+    await api.updateRecurring(selectedFamily.id, rule.id, { active: !rule.active, version: rule.version });
+    await loadData();
   };
 
   const handleDeleteRecurring = async (id: number) => {
     if (!selectedFamily) return;
     if (!confirm('Delete this recurring expense?')) return;
     await api.deleteRecurring(selectedFamily.id, id);
-    await loadRecurring();
+    await loadData();
   };
 
   const handleSetBudget = async (categoryId: number, monthlyLimit: number) => {
     if (!selectedFamily) return;
     await api.setBudget(selectedFamily.id, categoryId, monthlyLimit);
-    await loadBudgets();
+    await loadData();
   };
 
   const handleDeleteBudget = async (id: number) => {
     if (!selectedFamily) return;
     if (!confirm('Remove this budget?')) return;
     await api.deleteBudget(selectedFamily.id, id);
-    await loadBudgets();
+    await loadData();
   };
 
   const handleCreateCategory = async (name: string, color: string) => {
     if (!selectedFamily) return;
     await api.createCategory(selectedFamily.id, name, color);
-    await loadCategories();
+    await loadData();
   };
 
   const handleDeleteCategory = async (id: number) => {
     if (!selectedFamily) return;
     if (!confirm('Delete this category? Expenses using it will become uncategorized.')) return;
     await api.deleteCategory(selectedFamily.id, id);
-    await loadCategories();
+    await loadData();
   };
 
   const handleUpdateCategoryColor = async (id: number, color: string) => {
     if (!selectedFamily) return;
     await api.updateCategoryColor(selectedFamily.id, id, color);
-    await loadCategories();
+    await loadData();
   };
 
   if (checkingAuth) return null;
@@ -348,7 +355,8 @@ export default function App() {
         {error && <Alert>{error}</Alert>}
 
         {activeTab === 'add' && (
-          <ExpenseForm
+          (loading ? loadingView : <ExpenseForm
+            key={selectedFamily.id}
             categories={categories}
             expenses={expenses}
             editingExpense={editingExpense}
@@ -357,7 +365,7 @@ export default function App() {
               setEditingExpense(null);
               setActiveTab('expenses');
             }}
-          />
+          />)
         )}
 
         {(activeTab === 'charts' || activeTab === 'expenses') && (
@@ -381,7 +389,7 @@ export default function App() {
           (loading ? (
             loadingView
           ) : (
-            <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Suspense fallback={loadingView}><section className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <SpendingTrends expenses={categoryFilteredExpenses} />
               <Card>
                 <CardHeader
@@ -416,14 +424,14 @@ export default function App() {
                 </CardContent>
               </Card>
               <TopCategories expenses={periodFilteredExpenses} />
-            </section>
+            </section></Suspense>
           ))}
 
         {activeTab === 'expenses' &&
           (loading ? (
             loadingView
           ) : (
-            <ExpenseList expenses={fullyFilteredExpenses} onEdit={handleEditClick} onDelete={handleDelete} />
+            <ExpenseList expenses={expenses} onEdit={handleEditClick} onDelete={id => reportMutationError(() => handleDelete(id))} totalCount={page?.total || 0} totalAmount={page?.total_amount || 0} onLoadMore={page?.nextCursor ? loadMore : undefined} loadingMore={loadingMore} />
           ))}
 
         {activeTab === 'recurring' &&
@@ -434,8 +442,8 @@ export default function App() {
               categories={categories}
               recurring={recurring}
               onCreate={handleCreateRecurring}
-              onToggleActive={handleToggleRecurringActive}
-              onDelete={handleDeleteRecurring}
+              onToggleActive={rule => reportMutationError(() => handleToggleRecurringActive(rule))}
+              onDelete={id => reportMutationError(() => handleDeleteRecurring(id))}
             />
           ))}
 
@@ -447,25 +455,26 @@ export default function App() {
               categories={categories}
               budgets={budgets}
               onSetBudget={handleSetBudget}
-              onDeleteBudget={handleDeleteBudget}
+              onDeleteBudget={id => reportMutationError(() => handleDeleteBudget(id))}
               onCreateCategory={handleCreateCategory}
-              onDeleteCategory={handleDeleteCategory}
-              onUpdateCategoryColor={handleUpdateCategoryColor}
+              onDeleteCategory={id => reportMutationError(() => handleDeleteCategory(id))}
+              onUpdateCategoryColor={(id, color) => reportMutationError(() => handleUpdateCategoryColor(id, color))}
             />
           ))}
 
         {activeTab === 'sheetSync' && (
           <GoogleSheetSync
+            key={selectedFamily.id}
             familyId={selectedFamily.id}
             isOwner={selectedFamily.role === 'owner'}
             onSynced={async () => {
-              await Promise.all([loadExpenses(), loadBudgets()]);
+              await loadData();
             }}
           />
         )}
 
         {activeTab === 'members' && user && (
-          <FamilyMembers family={selectedFamily} currentUserId={user.id} />
+          <FamilyMembers key={selectedFamily.id} family={selectedFamily} currentUserId={user.id} />
         )}
       </main>
     </div>

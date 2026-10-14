@@ -54,7 +54,7 @@ export async function signup(req, res) {
     const passwordHash = await bcrypt.hash(password, 10);
     const { rows: userRows } = await pool.query(
       'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id',
-      [email.toLowerCase(), passwordHash]
+      [email.trim().toLowerCase(), passwordHash]
     );
     const userId = userRows[0].id;
 
@@ -69,7 +69,7 @@ export async function signup(req, res) {
     // No family is created here — the user picks "Create New Family" or
     // "Join with Invite Code" from the family selector screen next.
     res.status(201).json({
-      user: { id: userId, email: email.toLowerCase() },
+      user: { id: userId, email: email.trim().toLowerCase() },
       families: [],
     });
   } catch (err) {
@@ -83,13 +83,13 @@ export async function signup(req, res) {
 
 export async function signin(req, res) {
   const { email, password } = req.body;
-  if (!email || !password) {
+  if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
     return res.status(400).json({ error: 'email and password required' });
   }
 
   try {
     const { rows } = await pool.query('SELECT id, password_hash FROM users WHERE email = $1', [
-      email.toLowerCase(),
+      email.trim().toLowerCase(),
     ]);
     if (rows.length === 0) {
       return res.status(401).json({ error: 'Invalid credentials' });
@@ -119,7 +119,7 @@ export async function signin(req, res) {
       maxAge: THIRTY_DAYS_MS,
     });
 
-    res.json({ user: { id: user.id, email: email.toLowerCase() }, families: familyRows });
+    res.json({ user: { id: user.id, email: email.trim().toLowerCase() }, families: familyRows });
   } catch (err) {
     res.status(500).json({ error: 'Signin failed' });
   }
@@ -130,7 +130,7 @@ export function logout(req, res) {
   res.json({ ok: true });
 }
 
-export async function authStatus(req, res) {
+export async function authStatus(req, res, next) {
   const userId = verify(req.cookies?.[COOKIE_NAME]);
   if (!userId) {
     return res.json({ required: true, authenticated: false });
@@ -153,6 +153,6 @@ export async function authStatus(req, res) {
 
     res.json({ required: true, authenticated: true, user: { id: userId, email: rows[0].email }, families: familyRows });
   } catch (err) {
-    res.json({ required: true, authenticated: false });
+    next(err);
   }
 }

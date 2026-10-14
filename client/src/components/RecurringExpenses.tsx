@@ -36,17 +36,7 @@ const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
   yearly: 'Yearly',
 };
 
-const estimateNextDate = (rule: RecurringExpense): string => {
-  const base = rule.last_generated_date || rule.start_date;
-  const [y, m, d] = base.split('-').map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  if (rule.last_generated_date) {
-    if (rule.frequency === 'weekly') date.setUTCDate(date.getUTCDate() + 7);
-    if (rule.frequency === 'monthly') date.setUTCMonth(date.getUTCMonth() + 1);
-    if (rule.frequency === 'yearly') date.setUTCFullYear(date.getUTCFullYear() + 1);
-  }
-  return date.toISOString().slice(0, 10);
-};
+const estimateNextDate = (rule: RecurringExpense): string => rule.next_due_date;
 
 export function RecurringExpenses({ categories, recurring, onCreate, onToggleActive, onDelete }: Props) {
   const [form, setForm] = useState<RecurringExpenseInput>(emptyForm());

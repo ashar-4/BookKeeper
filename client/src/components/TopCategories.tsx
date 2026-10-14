@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import type { Expense } from '../types';
+import type { ExpenseSummary } from '../types';
 import { formatCurrency } from '../lib/format';
 import { Card, CardContent, CardHeader } from './ui/card';
 import { ColorDot } from './ui/badge';
 
 interface Props {
-  expenses: Expense[];
+  expenses: ExpenseSummary[];
 }
 
 export function TopCategories({ expenses }: Props) {

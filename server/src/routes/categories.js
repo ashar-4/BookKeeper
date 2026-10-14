@@ -1,5 +1,6 @@
-import { Router } from 'express';
+import { Router } from '../http.js';
 import { pool } from '../db.js';
+import { text } from '../validation.js';
 
 export const categoriesRouter = Router();
 
@@ -19,7 +20,7 @@ categoriesRouter.post('/', async (req, res) => {
   try {
     const { rows } = await pool.query(
       'INSERT INTO categories (family_id, name, color) VALUES ($1, $2, $3) RETURNING *',
-      [req.familyId, name.trim(), color || '#6b7280']
+      [req.familyId, text(name, 'name'), color || '#6b7280']
     );
     res.status(201).json(rows[0]);
   } catch (err) {

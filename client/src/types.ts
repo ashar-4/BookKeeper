@@ -47,6 +47,7 @@ export interface Category {
 }
 
 export interface Expense {
+  version: number;
   id: number;
   description: string;
   amount: number;
@@ -60,6 +61,7 @@ export interface Expense {
 }
 
 export interface ExpenseInput {
+  version?: number;
   description: string;
   amount: number;
   category_id: number | null;
@@ -70,6 +72,8 @@ export interface ExpenseInput {
 export type RecurringFrequency = 'weekly' | 'monthly' | 'yearly';
 
 export interface RecurringExpense {
+  version: number;
+  next_due_date: string;
   id: number;
   description: string;
   amount: number;
@@ -98,6 +102,7 @@ export interface SheetSyncConfig {
   sheet_range: string;
   last_synced_row: number;
   updated_at: string;
+  last_error: string | null;
 }
 
 export interface Budget {
@@ -107,4 +112,25 @@ export interface Budget {
   category_color: string;
   monthly_limit: number;
   spent: number;
+  upcoming: number;
+  projected: number;
+  alert: 'ok' | 'warning' | 'over' | 'forecast_over';
+}
+
+export interface ExpensePage {
+  items: Expense[];
+  nextCursor: string | null;
+  total: number;
+  total_amount: number;
+  years: number[];
+}
+export type ExpenseSummary = Pick<Expense, 'date' | 'category_id' | 'category_name' | 'category_color' | 'amount'>;
+export interface ImportRow {
+  id: number;
+  sheet_id: string;
+  sheet_range: string;
+  row_number: number;
+  raw_data: Record<string, string>;
+  status: 'imported' | 'rejected' | 'legacy';
+  error: string | null;
 }

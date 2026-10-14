@@ -1,5 +1,7 @@
-import { Router } from 'express';
+import { Router } from '../http.js';
 import { pool } from '../db.js';
+import { changeMember } from '../ownership.js';
+import { positiveId, text } from '../validation.js';
 
 export const familiesRouter = Router();
 
@@ -12,7 +14,7 @@ async function getRole(familyId, userId) {
 }
 
 export const requireFamilyMember = async (req, res, next) => {
-  const familyId = req.params.familyId || req.params.id;
+  const familyId = positiveId(req.params.familyId || req.params.id, 'familyId');
   const role = await getRole(familyId, req.userId);
   if (!role) {
     return res.status(403).json({ error: 'Access denied' });
@@ -57,12 +59,13 @@ familiesRouter.post('/', async (req, res) => {
     return res.status(400).json({ error: 'name is required' });
   }
 
+  const familyName = text(name, 'name');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
       'INSERT INTO families (user_id, name) VALUES ($1, $2) RETURNING id, name, user_id, created_at',
-      [req.userId, name.trim()]
+      [req.userId, familyName]
     );
     await client.query('INSERT INTO family_members (family_id, user_id, role) VALUES ($1, $2, $3)', [
       rows[0].id,
@@ -93,39 +96,11 @@ familiesRouter.get('/:id/members', requireFamilyMember, async (req, res) => {
 
 familiesRouter.patch('/:id/members/:userId', requireFamilyMember, requireFamilyOwner, async (req, res) => {
   const { role } = req.body;
-  if (!['owner', 'member'].includes(role)) {
-    return res.status(400).json({ error: 'role must be owner or member' });
-  }
-  const targetUserId = Number(req.params.userId);
-  if (targetUserId === req.userId && role !== 'owner') {
-    const { rows: owners } = await pool.query(
-      "SELECT user_id FROM family_members WHERE family_id = $1 AND role = 'owner'",
-      [req.familyId]
-    );
-    if (owners.length <= 1) {
-      return res.status(400).json({ error: 'Family must have at least one owner' });
-    }
-  }
-  await pool.query('UPDATE family_members SET role = $1 WHERE family_id = $2 AND user_id = $3', [
-    role,
-    req.familyId,
-    targetUserId,
-  ]);
+  if (!['owner', 'member'].includes(role)) return res.status(400).json({ error: 'role must be owner or member' });
+  await changeMember(req.familyId, req.userId, positiveId(req.params.userId), role);
   res.json({ ok: true });
 });
-
 familiesRouter.delete('/:id/members/:userId', requireFamilyMember, requireFamilyOwner, async (req, res) => {
-  const targetUserId = Number(req.params.userId);
-  const { rows: owners } = await pool.query(
-    "SELECT user_id FROM family_members WHERE family_id = $1 AND role = 'owner'",
-    [req.familyId]
-  );
-  if (targetUserId === req.userId && owners.length <= 1) {
-    return res.status(400).json({ error: 'Family must have at least one owner' });
-  }
-  await pool.query('DELETE FROM family_members WHERE family_id = $1 AND user_id = $2', [
-    req.familyId,
-    targetUserId,
-  ]);
+  await changeMember(req.familyId, req.userId, positiveId(req.params.userId), null);
   res.status(204).end();
 });

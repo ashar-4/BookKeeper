@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { Expense } from '../types';
+import type { ExpenseSummary } from '../types';
 import { formatCurrency } from '../lib/format';
 import { chartBarColor, chartCursorColor, chartGridColor, chartTextColor, tooltipStyle } from '../lib/chartTheme';
 import { EmptyState } from './ui/alert';
 
 interface Props {
-  expenses: Expense[];
+  expenses: ExpenseSummary[];
 }
 
 const formatMonthLabel = (month: string) => {

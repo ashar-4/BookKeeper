@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Category, Expense, ExpenseInput } from '../types';
 import { formatCurrency } from '../lib/format';
 import { Card, CardContent, CardFooter, CardHeader } from './ui/card';
@@ -11,7 +11,7 @@ interface Props {
   categories: Category[];
   expenses: Expense[];
   editingExpense: Expense | null;
-  onSubmit: (input: ExpenseInput) => Promise<void>;
+  onSubmit: (input: ExpenseInput, idempotencyKey?: string) => Promise<void>;
   onCancelEdit: () => void;
 }
 
@@ -35,6 +35,8 @@ const findDuplicates = (form: ExpenseInput, expenses: Expense[], excludeId?: num
   );
 
 export function ExpenseForm({ categories, expenses, editingExpense, onSubmit, onCancelEdit }: Props) {
+  const requestKey = useRef(crypto.randomUUID());
+  const submittedInput = useRef('');
   const [form, setForm] = useState<ExpenseInput>(emptyForm());
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -61,7 +63,11 @@ export function ExpenseForm({ categories, expenses, editingExpense, onSubmit, on
   const doSubmit = async () => {
     setSubmitting(true);
     try {
-      await onSubmit(form);
+      const serialized = JSON.stringify(form);
+      if (submittedInput.current && submittedInput.current !== serialized) requestKey.current = crypto.randomUUID();
+      submittedInput.current = serialized;
+      await onSubmit(form, requestKey.current);
+      requestKey.current = crypto.randomUUID(); submittedInput.current = '';
       setForm(emptyForm());
       setDuplicateWarning(null);
     } catch (err) {

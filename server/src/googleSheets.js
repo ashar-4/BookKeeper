@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
-import { pool } from './db.js';
+import { pool, transaction } from './db.js';
+import { HttpError } from './http.js';
+import { dateString, amount, text, categoryInFamily, optionalText } from './validation.js';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
@@ -41,6 +43,7 @@ async function getAccessToken() {
 
   const res = await fetch(TOKEN_URL, {
     method: 'POST',
+    signal: AbortSignal.timeout(10000),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
@@ -57,7 +60,7 @@ async function getAccessToken() {
 
 async function fetchSheetRows(sheetId, range, accessToken) {
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent(range)}`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(10000) });
   if (!res.ok) {
     throw new Error(`Failed to fetch Google Sheet: ${res.status} ${await res.text()}`);
   }
@@ -73,11 +76,11 @@ export function extractSheetId(input) {
   return match ? match[1] : trimmed;
 }
 
-function normalizeDate(value) {
+export function normalizeDate(value) {
   if (!value) return null;
   const trimmed = String(value).trim();
   if (!trimmed) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) { try { return dateString(trimmed); } catch { return null; } }
   const parsed = new Date(trimmed);
   if (Number.isNaN(parsed.getTime())) return null;
   const y = parsed.getFullYear();
@@ -86,75 +89,73 @@ function normalizeDate(value) {
   return `${y}-${m}-${d}`;
 }
 
-// Imports any Google Form responses appended to the family's linked sheet
-// since the last sync. Columns are matched by header name (row 1), not
-// position, since Form Builder lets questions be reordered freely.
-export async function syncFamilySheet(familyId) {
-  const { rows } = await pool.query('SELECT * FROM google_sheet_configs WHERE family_id = $1', [familyId]);
+// Sheets must remain append-only; row numbers are the source identities.
+export async function syncFamilySheet(familyId, { database = pool, fetchRows, batchSize = 200 } = {}) {
+  const { rows } = await database.query('SELECT * FROM google_sheet_configs WHERE family_id = $1', [familyId]);
   const config = rows[0];
-  if (!config) return { imported: 0 };
-
-  const accessToken = await getAccessToken();
-  const values = await fetchSheetRows(config.sheet_id, `${config.sheet_range}!A:Z`, accessToken);
-
-  const totalRows = values.length; // includes the header row
-  if (totalRows <= config.last_synced_row) {
-    return { imported: 0 };
-  }
-
+  if (!config) return { imported: 0, rejected: 0 };
+  const { rowCount: authorized } = await database.query('SELECT sheet_id FROM sheet_bindings WHERE sheet_id=$1 AND family_id=$2', [config.sheet_id, familyId]);
+  if (!authorized) throw new HttpError(403, 'Spreadsheet is not authorized for this family');
+  const values = fetchRows ? await fetchRows(config) : await fetchSheetRows(config.sheet_id,
+    `'${config.sheet_range.replaceAll("'", "''")}'!A:Z`, await getAccessToken());
   const header = values[0] || [];
-  const colIndex = (name) => header.findIndex((h) => String(h ?? '').trim().toLowerCase() === name);
-  const idx = {
-    timestamp: colIndex('timestamp'),
-    description: colIndex('description'),
-    amount: colIndex('amount'),
-    category: colIndex('category'),
-    date: colIndex('date'),
-    notes: colIndex('notes'),
-  };
-
-  const { rows: categoryRows } = await pool.query('SELECT id, name FROM categories WHERE family_id = $1', [
-    familyId,
-  ]);
-  const categoryByName = new Map(categoryRows.map((c) => [c.name.toLowerCase(), c.id]));
-
-  let imported = 0;
-  let lastRow = config.last_synced_row;
-  for (let i = config.last_synced_row; i < totalRows; i++) {
-    const rowNumber = i + 1; // sheet rows are 1-indexed
-    const row = values[i];
-    const timestamp = idx.timestamp !== -1 ? row[idx.timestamp] : undefined;
-    const description = idx.description !== -1 ? row[idx.description] : undefined;
-    const amountRaw = idx.amount !== -1 ? row[idx.amount] : undefined;
-    const categoryName = idx.category !== -1 ? row[idx.category] : undefined;
-    const dateRaw = idx.date !== -1 ? row[idx.date] : undefined;
-    const notesRaw = idx.notes !== -1 ? row[idx.notes] : undefined;
-    lastRow = rowNumber;
-
-    if (!description || !description.trim()) continue;
-    const amount = parseFloat(String(amountRaw ?? '').replace(/[^0-9.-]/g, ''));
-    if (!Number.isFinite(amount) || amount <= 0) continue;
-
-    const date = normalizeDate(dateRaw) || normalizeDate(timestamp) || new Date().toISOString().slice(0, 10);
-    const categoryId = categoryName ? categoryByName.get(categoryName.trim().toLowerCase()) ?? null : null;
-    let notes = notesRaw ? notesRaw.trim() : '';
-    if (categoryName && categoryId === null) {
-      notes = notes ? `${notes} (Category: ${categoryName.trim()})` : `Category: ${categoryName.trim()}`;
+  const columns = Object.fromEntries(['timestamp', 'description', 'amount', 'category', 'date', 'notes'].map(name =>
+    [name, header.findIndex(h => String(h).trim().toLowerCase() === name)]));
+  if (columns.description < 0 || columns.amount < 0) throw new HttpError(422, 'Sheet requires Description and Amount headers');
+  return transaction(async db => {
+    const { rows: locked } = await db.query('SELECT * FROM google_sheet_configs WHERE family_id = $1 FOR UPDATE', [familyId]);
+    const current = locked[0];
+    if (!current || current.connection_token !== config.connection_token || current.revision !== config.revision || current.sheet_id !== config.sheet_id || current.sheet_range !== config.sheet_range) {
+      throw new HttpError(409, 'Sheet connection changed; retry sync');
     }
+    const { rowCount: stillAuthorized } = await db.query('SELECT sheet_id FROM sheet_bindings WHERE sheet_id=$1 AND family_id=$2 FOR SHARE', [config.sheet_id, familyId]);
+    if (!stillAuthorized) throw new HttpError(403, 'Spreadsheet authorization changed');
+    if (values.length < current.last_synced_row) throw new HttpError(409, 'Sheet rows were removed; restore the append-only source');
+    const { rows: categories } = await db.query('SELECT id, name FROM categories WHERE family_id = $1', [familyId]);
+    const categoryMap = new Map(categories.map(c => [c.name.toLowerCase(), c.id]));
+    let imported = 0, rejected = 0, cursor = current.last_synced_row;
+    const end = Math.min(values.length, cursor + batchSize);
+    for (let i = cursor; i < end; i++) {
+      const raw = Object.fromEntries(Object.entries(columns).map(([name, index]) => [name, index < 0 ? '' : String(values[i]?.[index] ?? '')]));
+      let input, error = null;
+      try {
+        const numeric = raw.amount.trim().replace(/[₹,\s]/g, '');
+        if (!/^\d+(?:\.\d{1,2})?$/.test(numeric)) throw new HttpError(400, 'Amount must be a positive decimal');
+        const date = normalizeDate(raw.date || raw.timestamp);
+        if (!date) throw new HttpError(400, 'Provide a valid Date or Timestamp');
+        input = { description: text(raw.description, 'description'), amount: amount(numeric), date,
+          category_id: categoryMap.get(raw.category.trim().toLowerCase()) ?? null,
+          notes: raw.notes + (raw.category && !categoryMap.has(raw.category.trim().toLowerCase()) ? ` (Category: ${raw.category})` : '') };
+      } catch (err) { error = err.message; }
+      const { rowCount } = await db.query(`INSERT INTO sheet_import_rows
+        (family_id, sheet_id, sheet_range, row_number, raw_data, status, error)
+        VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
+        [familyId, current.sheet_id, current.sheet_range, i + 1, raw, error ? 'rejected' : 'imported', error]);
+      if (rowCount) {
+        if (error) rejected++;
+        else {
+          await db.query(`INSERT INTO expenses (family_id, description, amount, category_id, date, notes)
+            VALUES ($1,$2,$3,$4,$5,$6)`, [familyId, input.description, input.amount, input.category_id, input.date, input.notes || null]);
+          imported++;
+        }
+      }
+      cursor = i + 1;
+    }
+    await db.query('UPDATE google_sheet_configs SET last_synced_row=$1, updated_at=now(), last_error=NULL WHERE family_id=$2', [cursor, familyId]);
+    return { imported, rejected };
+  }, database);
+}
 
-    await pool.query(
-      `INSERT INTO expenses (family_id, description, amount, category_id, date, notes) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [familyId, description.trim(), amount, categoryId, date, notes || null]
-    );
-    imported++;
-  }
-
-  if (lastRow !== config.last_synced_row) {
-    await pool.query('UPDATE google_sheet_configs SET last_synced_row = $1, updated_at = now() WHERE family_id = $2', [
-      lastRow,
-      familyId,
-    ]);
-  }
-
-  return { imported };
+export async function retryImportRow(familyId, rowId, input, database = pool) {
+  return transaction(async db => {
+    const { rows } = await db.query('SELECT * FROM sheet_import_rows WHERE id=$1 AND family_id=$2 FOR UPDATE', [rowId, familyId]);
+    if (!rows[0]) throw new HttpError(404, 'Import row not found');
+    if (rows[0].status !== 'rejected') throw new HttpError(409, 'Row has already been imported');
+    const categoryId = await categoryInFamily(db, familyId, input.category_id);
+    await db.query(`INSERT INTO expenses (family_id, description, amount, category_id, date, notes)
+      VALUES ($1,$2,$3,$4,$5,$6)`, [familyId, text(input.description, 'description'), amount(input.amount), categoryId,
+      dateString(input.date), optionalText(input.notes)]);
+    await db.query("UPDATE sheet_import_rows SET status='imported', error=NULL WHERE id=$1", [rowId]);
+    return { imported: 1 };
+  }, database);
 }

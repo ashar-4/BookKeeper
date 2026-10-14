@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import type { Expense } from '../types';
+import type { ExpenseSummary } from '../types';
 import { formatCurrency } from '../lib/format';
 import { legendStyle, tooltipStyle } from '../lib/chartTheme';
 import { EmptyState } from './ui/alert';
 
 interface Props {
-  expenses: Expense[];
+  expenses: ExpenseSummary[];
 }
 
 export function CategoryPieChart({ expenses }: Props) {

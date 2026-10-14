@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
-import type { Expense } from '../types';
+import type { ExpenseSummary } from '../types';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { formatCurrency } from '../lib/format';
 import { cn } from '../lib/utils';
 import { Card } from './ui/card';
 
 interface Props {
-  expenses: Expense[];
+  expenses: ExpenseSummary[];
 }
 
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;

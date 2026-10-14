@@ -206,7 +206,7 @@ export function Budgets({
           <Card className="divide-y divide-border">
             {budgets.map((budget) => {
               const percentage = budget.monthly_limit > 0 ? (budget.spent / budget.monthly_limit) * 100 : 0;
-              const status = percentage >= 100 ? 'over' : percentage >= 80 ? 'warning' : 'ok';
+              const status = budget.alert === 'over' ? 'over' : budget.alert === 'forecast_over' || budget.alert === 'warning' ? 'warning' : 'ok';
               return (
                 <div key={budget.id} className="group flex flex-col gap-2.5 px-4 py-3.5">
                   <div className="flex items-center justify-between gap-3">
@@ -238,7 +238,8 @@ export function Budgets({
                     />
                   </div>
                   <div className={cn('font-mono text-xs tabular-nums', STATUS_STYLES[status].text)}>
-                    {Math.round(percentage)}% used
+                    {Math.round(percentage)}% used · Upcoming {formatCurrency(budget.upcoming)} · Projected {formatCurrency(budget.projected)}
+                    {budget.alert === 'forecast_over' && ' — Upcoming recurring expenses exceed this budget'}
                   </div>
                 </div>
               );

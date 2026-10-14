@@ -10,20 +10,24 @@ interface Props {
   expenses: Expense[];
   onEdit: (expense: Expense) => void;
   onDelete: (id: number) => void;
+  totalCount: number;
+  totalAmount: number;
+  onLoadMore?: () => void;
+  loadingMore?: boolean;
 }
 
-export function ExpenseList({ expenses, onEdit, onDelete }: Props) {
+export function ExpenseList({ expenses, onEdit, onDelete, totalCount, totalAmount, onLoadMore, loadingMore }: Props) {
   if (expenses.length === 0) {
     return <EmptyState>No expenses match these filters.</EmptyState>;
   }
 
-  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const total = totalAmount;
 
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-3">
         <span className="text-[13px] text-muted-foreground">
-          {expenses.length} expense{expenses.length !== 1 ? 's' : ''}
+          {totalCount} expense{totalCount !== 1 ? 's' : ''}
         </span>
         <span className="text-[13px] text-muted-foreground">
           Total{' '}
@@ -92,6 +96,7 @@ export function ExpenseList({ expenses, onEdit, onDelete }: Props) {
           </tbody>
         </table>
       </div>
+      {onLoadMore && <div className="p-4"><Button onClick={onLoadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Load more expenses'}</Button></div>}
     </Card>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { ImportReview } from './ImportReview';
 import { api } from '../api';
-import type { SheetSyncConfig } from '../types';
+import type { SheetSyncConfig, ImportRow } from '../types';
 import { FileSpreadsheet, RefreshCw, Unplug } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Card, CardContent, CardFooter, CardHeader } from './ui/card';
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function GoogleSheetSync({ familyId, isOwner, onSynced }: Props) {
+  const [imports, setImports] = useState<ImportRow[]>([]);
   const [config, setConfig] = useState<SheetSyncConfig | null>(null);
   const [sheetUrl, setSheetUrl] = useState('');
   const [sheetRange, setSheetRange] = useState('');
@@ -30,8 +32,8 @@ export function GoogleSheetSync({ familyId, isOwner, onSynced }: Props) {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await api.getSheetSync(familyId);
-      setConfig(data);
+      const [data, rows] = await Promise.all([api.getSheetSync(familyId), api.getImports(familyId)]);
+      setConfig(data); setImports(rows);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load Google Sheet settings');
     } finally {
@@ -79,7 +81,7 @@ export function GoogleSheetSync({ familyId, isOwner, onSynced }: Props) {
     setSyncing(true);
     try {
       const result = await api.syncSheetNow(familyId);
-      setMessage(result.imported > 0 ? `Imported ${result.imported} new expense(s).` : 'No new form responses to import.');
+      setMessage(`Imported ${result.imported} expense(s). ${result.rejected} row(s) need review.`);
       await load();
       if (result.imported > 0) await onSynced?.();
     } catch (err) {
@@ -92,7 +94,7 @@ export function GoogleSheetSync({ familyId, isOwner, onSynced }: Props) {
   if (loading) return <Loading />;
 
   return (
-    <Card className="mx-auto w-full max-w-2xl">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5"><Card>
       <CardHeader
         title={
           <span className="flex items-center gap-2">
@@ -100,7 +102,7 @@ export function GoogleSheetSync({ familyId, isOwner, onSynced }: Props) {
             Google Form / Sheet sync
           </span>
         }
-        description="Log expenses from a Google Form on your phone without waiting for this app to load — they'll be imported automatically next time anyone opens it."
+        description="Log expenses from a Google Form on your phone without waiting for this app to load — they'll be imported automatically automatically within a few minutes while the service is running."
         action={
           config && (
             <Badge variant="brand">
@@ -113,6 +115,7 @@ export function GoogleSheetSync({ familyId, isOwner, onSynced }: Props) {
 
       <CardContent className="flex flex-col gap-4">
         {error && <Alert>{error}</Alert>}
+        {config?.last_error && <Alert>{config.last_error}</Alert>}
         {message && <Alert variant="success">{message}</Alert>}
 
         {config ? (
@@ -172,5 +175,7 @@ export function GoogleSheetSync({ familyId, isOwner, onSynced }: Props) {
         </CardFooter>
       )}
     </Card>
+      <ImportReview familyId={familyId} rows={imports} onImported={async () => { await load(); await onSynced?.(); }} />
+    </div>
   );
 }
