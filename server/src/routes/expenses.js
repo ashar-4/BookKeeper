@@ -76,6 +76,12 @@ expensesRouter.post('/', async (req, res) => {
   });
   res.status(result.replay ? 200 : 201).json(result.expense);
 });
+expensesRouter.get('/:id', async (req, res) => {
+  const id = positiveId(req.params.id);
+  const { rows } = await pool.query(`${withCategory} WHERE e.id=$1 AND e.family_id=$2`, [id, req.familyId]);
+  if (!rows[0]) throw new HttpError(404, 'Expense not found');
+  res.json(rows[0]);
+});
 expensesRouter.put('/:id', async (req, res) => {
   const id = positiveId(req.params.id), input = req.body;
   const { rows: existing } = await pool.query('SELECT * FROM expenses WHERE id=$1 AND family_id=$2', [id, req.familyId]);

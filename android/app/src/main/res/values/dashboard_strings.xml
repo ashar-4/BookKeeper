@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_heading">Spending overview</string>
+    <string name="dashboard_this_month">This month</string>
+    <string name="dashboard_last_month">Last month</string>
+    <string name="dashboard_month_change">vs last month</string>
+    <string name="dashboard_six_month_average">6-month avg</string>
+    <string name="dashboard_change_increase">↑ %1$s%%</string>
+    <string name="dashboard_change_decrease">↓ %1$s%%</string>
+    <string name="dashboard_change_unchanged">0%%</string>
+    <string name="dashboard_change_unavailable">—</string>
+    <string name="dashboard_change_description_increase">%1$s percent more than last month</string>
+    <string name="dashboard_change_description_decrease">%1$s percent less than last month</string>
+    <string name="dashboard_change_description_unchanged">Unchanged from last month</string>
+    <string name="dashboard_change_description_unavailable">No comparison available because last month had no spending</string>
+    <string name="dashboard_categories_heading">Spending by category</string>
+    <string name="dashboard_monthly_heading">Monthly trend</string>
+    <string name="dashboard_top_categories_heading">Top categories</string>
+    <string name="dashboard_percentage">%1$d%%</string>
+    <string name="dashboard_empty">No spending for this selection yet.</string>
+    <string name="dashboard_loading">Loading spending insights…</string>
+    <string name="dashboard_retry">Retry insights</string>
+    <string name="dashboard_error">Spending insights could not be loaded. Please try again.</string>
+</resources>

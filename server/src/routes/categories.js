@@ -17,10 +17,11 @@ categoriesRouter.post('/', async (req, res) => {
   if (!name || typeof name !== 'string') {
     return res.status(400).json({ error: 'name is required' });
   }
+  const categoryName = text(name, 'name');
   try {
     const { rows } = await pool.query(
       'INSERT INTO categories (family_id, name, color) VALUES ($1, $2, $3) RETURNING *',
-      [req.familyId, text(name, 'name'), color || '#6b7280']
+      [req.familyId, categoryName, color || '#6b7280']
     );
     res.status(201).json(rows[0]);
   } catch (err) {

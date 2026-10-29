@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BookKeeper</string>
+    <string name="home_tagline">Family expenses, together.</string>
+    <string name="auth_title">Welcome back</string>
+    <string name="auth_subtitle">Sign in to your BookKeeper account.</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_show_password">Show</string>
+    <string name="auth_hide_password">Hide</string>
+    <string name="auth_show_password_description">Show password</string>
+    <string name="auth_hide_password_description">Hide password</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_sign_out">Sign out</string>
+    <string name="auth_signing_out">Signing out…</string>
+    <string name="auth_email_required">Enter your email address.</string>
+    <string name="auth_email_invalid">Enter a valid email address.</string>
+    <string name="auth_password_required">Enter your password.</string>
+    <string name="auth_invalid_credentials">The email or password is incorrect.</string>
+    <string name="auth_network_error">Could not reach BookKeeper. Check your connection and try again.</string>
+    <string name="auth_server_error">BookKeeper is temporarily unavailable. Please try again shortly.</string>
+    <string name="auth_invalid_response">Could not verify your sign-in. Please try again.</string>
+    <string name="auth_sign_out_failed">Signed out on this device. The server could not be reached.</string>
+    <string name="auth_session_expired">Your session has expired. Please sign in again.</string>
+    <string name="account_heading">Your account</string>
+    <string name="families_heading">Your families</string>
+    <string name="families_refresh">Refresh families</string>
+    <string name="families_loading">Loading families…</string>
+    <string name="families_load_error">Could not load your families. Please try again.</string>
+    <string name="families_access_lost">You no longer have access to this family. Choose another family or refresh the list.</string>
+    <string name="family_open_expenses">View expenses</string>
+    <string name="family_owner">Owner</string>
+    <string name="family_member">Member</string>
+    <string name="family_empty_title">No family yet</string>
+    <string name="family_empty_description">You have not joined a family yet.</string>
+    <string name="auth_session_hint">Use the same account as the BookKeeper web app.</string>
+</resources>

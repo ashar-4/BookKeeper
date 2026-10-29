@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_title">Expense Tracker</string>
+    <string name="nav_charts">Charts</string>
+    <string name="nav_expenses">All Expenses</string>
+    <string name="nav_add">Add Expense</string>
+    <string name="nav_light_theme">Light theme</string>
+    <string name="nav_dark_theme">Dark theme</string>
+    <string name="filter_period">Period</string>
+    <string name="filter_all_time">All time</string>
+    <string name="filter_day">Day</string>
+    <string name="filter_month">Month</string>
+    <string name="filter_year">Year</string>
+    <string name="filter_search">Search</string>
+    <string name="filter_search_hint">Description or notes</string>
+    <string name="filter_all_categories">All categories</string>
+    <string name="filter_clear">Clear filters</string>
+</resources>

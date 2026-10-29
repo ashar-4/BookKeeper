@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="expenses_edit">Edit expense</string>
+    <string name="expenses_edit_action">Edit</string>
+    <string name="expenses_delete_action">Delete</string>
+    <string name="expenses_update">Save changes</string>
+    <string name="expenses_updated">Expense updated.</string>
+    <string name="expenses_deleted">Expense deleted.</string>
+    <string name="expenses_manage_categories">Manage categories</string>
+    <string name="expenses_reload_latest">Reload latest details</string>
+    <string name="expenses_edit_conflict">This expense changed. Your draft is preserved. Reloading replaces it with the latest saved details.</string>
+    <string name="expenses_duplicate_title">Possible duplicate expense</string>
+    <string name="expenses_duplicate_description">Similar expenses already exist for this date and amount. Review them before saving.</string>
+    <string name="expenses_duplicate_incomplete">The duplicate check could not cover every expense for this date. You can return to the form or save without completing the check.</string>
+    <string name="expenses_duplicate_add_anyway">Add anyway</string>
+    <string name="expenses_duplicate_save_anyway">Save anyway</string>
+    <string name="expenses_delete_title">Delete expense?</string>
+    <string name="expenses_delete_description">Delete “%1$s” for %2$s? This cannot be undone.</string>
+    <string name="expenses_deleting">Deleting…</string>
+    <string name="expenses_retry_delete">Retry deletion</string>
+    <string name="expenses_delete_uncertain">We could not confirm whether this expense was deleted. Retry to check its status and finish safely.</string>
+    <string name="expenses_delete_unconfirmed_notice">Deletion was not confirmed. Refresh to check whether the expense is still present.</string>
+    <string name="categories_back_to_expenses">Back to expenses</string>
+</resources>

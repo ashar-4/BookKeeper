@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="categories_title">Categories</string>
+    <string name="categories_description">Organise this family’s expenses and colour-code your charts.</string>
+    <string name="categories_back">Back to expenses</string>
+    <string name="categories_refresh">Refresh categories</string>
+    <string name="categories_create_title">Add category</string>
+    <string name="categories_name">Category name</string>
+    <string name="categories_name_hint">e.g. Groceries</string>
+    <string name="categories_color">Colour</string>
+    <string name="categories_hex">Custom colour (hex)</string>
+    <string name="categories_hex_hint">#6366F1</string>
+    <string name="categories_color_option">Use colour %1$s</string>
+    <string name="categories_create">Add category</string>
+    <string name="categories_loading">Loading categories…</string>
+    <string name="categories_saving">Saving category changes…</string>
+    <string name="categories_empty_title">No categories yet</string>
+    <string name="categories_empty_description">Add a category above to organise your expenses.</string>
+    <string name="categories_recolor">Change colour</string>
+    <string name="categories_recolor_title">Change %1$s colour</string>
+    <string name="categories_save_color">Save colour</string>
+    <string name="categories_delete">Delete</string>
+    <string name="categories_delete_title">Delete %1$s?</string>
+    <string name="categories_delete_description">Existing expenses and recurring rules will become Uncategorized. Any budget for this category will be removed. This cannot be undone.</string>
+    <string name="categories_cancel">Cancel</string>
+    <string name="categories_check_status">Check status</string>
+    <string name="categories_retry_mutation">Retry change</string>
+    <string name="categories_uncertain">The response was lost, so this change may already be saved. Check status or retry safely. Other changes are paused until you resolve or cancel this request.</string>
+    <string name="categories_canceled">The pending request was canceled here. A change already sent may still appear after you refresh.</string>
+    <string name="categories_error_network">Could not connect. Your inputs are preserved. Check your connection and try again.</string>
+    <string name="categories_error_server">BookKeeper could not complete this request. Please try again.</string>
+    <string name="categories_error_response">BookKeeper returned an unexpected category response. Refresh and try again.</string>
+    <string name="categories_error_validation">Could not save this category. Check its name and colour.</string>
+    <string name="categories_error_name_required">Enter a category name.</string>
+    <string name="categories_error_name_long">Keep the category name to 1,000 characters or fewer.</string>
+    <string name="categories_error_color">Enter a six-digit hex colour, such as #6366F1.</string>
+    <string name="categories_error_not_found">This category is no longer available. Refresh and try again.</string>
+</resources>
