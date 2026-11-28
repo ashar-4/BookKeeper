@@ -82,7 +82,10 @@ export default function App() {
     }
     return result;
   }, [categoryFilter, searchQuery, periodType, periodValue]);
-  const contextKey = JSON.stringify([selectedFamily?.id, filters]);
+  const now = new Date();
+  // The summary endpoint's upper date bound is exclusive. Include all of today in local time.
+  const trendEnd = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1)).toISOString().slice(0, 10);
+  const contextKey = JSON.stringify([selectedFamily?.id, filters, trendEnd]);
   context.current = contextKey;
 
   const loadData = async (signal?: AbortSignal) => {
@@ -94,7 +97,7 @@ export default function App() {
         api.getCategories(selectedFamily.id), api.getExpenses(selectedFamily.id, filters, signal),
         api.getRecurring(selectedFamily.id), api.getBudgets(selectedFamily.id),
         api.getExpenseSummary(selectedFamily.id, filters, signal),
-        api.getExpenseSummary(selectedFamily.id, categoryFilter ? { category_id: String(categoryFilter) } : {}, signal),
+        api.getExpenseSummary(selectedFamily.id, { to: trendEnd }, signal),
       ]);
       if (context.current !== key || generation !== loadGeneration.current || signal?.aborted) return;
       setCategories(cats); setExpenses(result.items); setPage(result);
@@ -153,7 +156,6 @@ export default function App() {
 
   const availableYears = page?.years.length ? page.years : [new Date().getFullYear()];
   const periodFilteredExpenses = summary;
-  const categoryFilteredExpenses = trendSummary;
   const fullyFilteredExpenses = summary;
 
   const periodLabel = formatPeriodLabel(periodType, periodValue);
@@ -390,7 +392,7 @@ export default function App() {
             loadingView
           ) : (
             <Suspense fallback={loadingView}><section className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <SpendingTrends expenses={categoryFilteredExpenses} />
+              <SpendingTrends expenses={trendSummary} categoryId={categoryFilter} />
               <Card>
                 <CardHeader
                   title={`Spending by Category${periodLabel}`}

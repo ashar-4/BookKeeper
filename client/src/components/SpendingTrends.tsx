@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import Decimal from 'decimal.js-light';
 import type { ExpenseSummary } from '../types';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { formatCurrency } from '../lib/format';
@@ -7,35 +8,43 @@ import { Card } from './ui/card';
 
 interface Props {
   expenses: ExpenseSummary[];
+  categoryId: number | null;
 }
 
-const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const maxAverageMonths = 6;
+const monthLabel = new Intl.DateTimeFormat(undefined, { month: 'short', year: 'numeric' });
 
-export function SpendingTrends({ expenses }: Props) {
-  const { currentTotal, previousTotal, changePercent, sixMonthAvg } = useMemo(() => {
-    const now = new Date();
-    const currentMonth = monthKey(now);
-    const previousMonth = monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-
-    const totalsByMonth = new Map<string, number>();
-    for (const e of expenses) {
-      const month = e.date.slice(0, 7);
-      totalsByMonth.set(month, (totalsByMonth.get(month) || 0) + e.amount);
+export function SpendingTrends({ expenses, categoryId }: Props) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const { currentTotal, previousTotal, changePercent, monthlyAverage, monthsTracked, averageRange } = useMemo(() => {
+    let currentTotal = 0;
+    let previousTotal = 0;
+    let windowTotal = new Decimal(0);
+    let monthsTracked = 0;
+    for (const expense of expenses) {
+      const [expenseYear, expenseMonth] = expense.date.split('-').map(Number);
+      const monthsAgo = (year - expenseYear) * 12 + (month + 1 - expenseMonth);
+      if (monthsAgo < 0) continue;
+      // Tracking starts with the family's first expense, even when viewing a single category.
+      monthsTracked = Math.min(maxAverageMonths, Math.max(monthsTracked, monthsAgo + 1));
+      if (categoryId !== null && expense.category_id !== categoryId) continue;
+      if (monthsAgo === 0) currentTotal += expense.amount;
+      if (monthsAgo === 1) previousTotal += expense.amount;
+      if (monthsAgo < maxAverageMonths) windowTotal = windowTotal.plus(expense.amount);
     }
 
-    const currentTotal = totalsByMonth.get(currentMonth) || 0;
-    const previousTotal = totalsByMonth.get(previousMonth) || 0;
     const changePercent =
       previousTotal > 0 ? Math.round(((currentTotal - previousTotal) / previousTotal) * 100) : null;
-
-    let sixMonthSum = 0;
-    for (let i = 1; i <= 6; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      sixMonthSum += totalsByMonth.get(monthKey(d)) || 0;
-    }
-
-    return { currentTotal, previousTotal, changePercent, sixMonthAvg: sixMonthSum / 6 };
-  }, [expenses]);
+    const monthlyAverage = monthsTracked
+      ? windowTotal.dividedBy(monthsTracked).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber()
+      : null;
+    const endLabel = monthLabel.format(new Date(year, month, 1));
+    const startLabel = monthLabel.format(new Date(year, month - monthsTracked + 1, 1));
+    const averageRange = monthsTracked > 1 ? `${startLabel} – ${endLabel} to date` : `${endLabel} to date`;
+    return { currentTotal, previousTotal, changePercent, monthlyAverage, monthsTracked, averageRange };
+  }, [expenses, categoryId, year, month]);
 
   const trendClass =
     changePercent === null || changePercent === 0
@@ -57,7 +66,11 @@ export function SpendingTrends({ expenses }: Props) {
         </span>
       ),
     },
-    { label: '6-month avg', value: formatCurrency(sixMonthAvg) },
+    {
+      label: monthsTracked ? `${monthsTracked}-month avg` : 'Monthly avg',
+      value: monthlyAverage === null ? '—' : formatCurrency(monthlyAverage),
+      range: monthlyAverage === null ? undefined : averageRange,
+    },
   ];
 
   return (
@@ -74,6 +87,7 @@ export function SpendingTrends({ expenses }: Props) {
         >
           <span className="text-xs text-muted-foreground">{stat.label}</span>
           <span className="font-mono text-lg font-medium tracking-tight tabular-nums">{stat.value}</span>
+          {stat.range && <span className="text-xs text-muted-foreground">{stat.range}</span>}
         </div>
       ))}
     </Card>
